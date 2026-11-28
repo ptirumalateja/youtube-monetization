@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | v3 delivered 28 Nov 2026 (opening rebuilt: dimmer Sun, all 8 planets visibly orbiting, foreground depth, small labels, Earth "you are here"), awaiting Teja's review |
-| Upload file | `final-reels/biggest-lie-school/biggest-lie-school-v3.mp4` (silent copy: `biggest-lie-school-v3_silent.mp4`) |
+| Status | v3.1 delivered (bigger labels, caption backdrop); v3 28 Nov 2026 (opening rebuilt: dimmer Sun, all 8 planets visibly orbiting, foreground depth, small labels, Earth "you are here"), awaiting Teja's review |
+| Upload file | `final-reels/biggest-lie-school/biggest-lie-school-v3.1.mp4` (silent copy: `biggest-lie-school-v3.1_silent.mp4`) |
 | Length | 30 s |
 | Voice | None. SFX only, no music (add trending audio in-app) |
 | Source | `tools/school-lie/` on branch `claude/project-thread-q06emg` |

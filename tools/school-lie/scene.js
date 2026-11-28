@@ -533,6 +533,10 @@ const typed = (s, t0, t1, t) => { if (t < t0) return ''; const n = Math.max(1, M
 function text(s, x, y, size, color, { align = 'center', alpha = 1, spacing = 0, stroke = true, font = TECH, weight = 600, maxW = 870 } = {}) {
   if (!s || alpha <= 0) return; ctx.save(); ctx.globalAlpha = alpha; ctx.font = `${weight} ${size}px ${font}`; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.letterSpacing = spacing + 'px';
   const w = ctx.measureText(s).width; if (w > maxW) { size *= maxW / w; ctx.font = `${weight} ${size}px ${font}`; }
+  if (y > 1150 && size >= 30) {   // captions low in the frame sit on a soft dark glow so the bright trails never cut through them
+    const bw = Math.min(maxW, w) / 2 + size * 1.2, cx = align === 'center' ? x : align === 'left' ? x + w / 2 : x - w / 2;
+    ctx.save(); ctx.translate(cx, y); ctx.scale(bw, size * 1.1); const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    g.addColorStop(0, 'rgba(2,5,14,.72)'); g.addColorStop(0.6, 'rgba(2,5,14,.5)'); g.addColorStop(1, 'rgba(2,5,14,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 1, 0, 7); ctx.fill(); ctx.restore(); }
   if (stroke) { ctx.lineWidth = Math.max(4, size * 0.13); ctx.strokeStyle = 'rgba(3,6,14,.9)'; ctx.lineJoin = 'round'; ctx.strokeText(s, x, y); }
   ctx.shadowColor = 'rgba(0,0,0,.65)'; ctx.shadowBlur = 20; ctx.fillStyle = color; ctx.fillText(s, x, y); ctx.restore();
 }
@@ -586,13 +590,13 @@ function planetTags(t) {
   [2, 5, 4, 6, 7, 3, 1, 0].forEach(i => { const p = PL[i], P0 = posG(i, y), [x, yy, front] = projWith(camS, P0); if (!front) return;
     const d = P0.distanceTo(camS.position), r = Math.max(4, PL[i].R * (i === 5 ? 2.3 : 1) / d * f);
     if (x < -20 || x > 1100 || yy < yMin - 40 || yy > yMax + 40 || d < 3) return;
-    const earth = i === 2, sz = earth ? 24 : 18, w = p.name.length * sz * 0.8 + 8, hgt = sz * (earth && hook ? 2.3 : 1.3);
+    const earth = i === 2, sz = earth ? 28 : 22, w = p.name.length * sz * 0.8 + 8, hgt = sz * (earth && hook ? 2.3 : 1.3);
     const spots = [[x + r + 10, yy, 'left'], [x - r - 10 - w, yy, 'left'], [x - w / 2, yy - r - hgt * 0.7, 'left'], [x - w / 2, yy + r + sz, 'left']];
     for (const [lx0, ly] of spots) { const lx = Math.min(Math.max(lx0, 90), 990 - w);
       const b = [lx - 4, ly - sz * 0.7, lx + w, ly - sz * 0.7 + hgt]; if (ly < yMin || ly > yMax) continue;
       if (boxes.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1])) continue; boxes.push(b);
       text(p.name, lx, ly, sz, earth ? C_TEAL : C_CREAM, { align: 'left', alpha: a * (earth ? 1 : 0.88), spacing: 2, maxW: 300 });
-      if (earth && hook) text('YOU ARE HERE', lx, ly + sz * 1.05, 15, C_TEAL, { align: 'left', alpha: a * 0.85, spacing: 2, maxW: 300 });
+      if (earth && hook) text('YOU ARE HERE', lx, ly + sz * 1.05, 18, C_TEAL, { align: 'left', alpha: a * 0.85, spacing: 2, maxW: 300 });
       return; } });
 }
 function overlay(t, st) {
