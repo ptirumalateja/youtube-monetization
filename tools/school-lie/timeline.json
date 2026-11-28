@@ -1,0 +1,208 @@
+{
+ "duration": 30.0,
+ "fps": 30,
+ "facts": {
+  "sun_speed_kms": 230,
+  "sun_velocity_galactic_kms": [
+   11.1,
+   245.0,
+   7.3
+  ],
+  "au_km": 149597870.7,
+  "year_s": 31557600,
+  "ecliptic_tilt_to_galactic_plane_deg": 60.2,
+  "sun_to_galactic_centre_ly": 26700,
+  "galactic_year_myr": 230,
+  "sgr_a_mass_msun": 4300000.0,
+  "s2_period_yr": 16.05,
+  "s2_pericentre_au": 120,
+  "s2_pericentre_speed_kms": 7650,
+  "planet_epoch": "2026-10-21 (positions at the start of the orrery)"
+ },
+ "planets": [
+  {
+   "name": "MERCURY",
+   "a": 0.3871,
+   "e": 0.2056,
+   "i": 7.0,
+   "node": 48.33,
+   "peri": 77.46,
+   "P": 0.2408,
+   "R_km": 2440,
+   "tilt": 0.03,
+   "day_h": 1407.6,
+   "L0": 252.25
+  },
+  {
+   "name": "VENUS",
+   "a": 0.7233,
+   "e": 0.0068,
+   "i": 3.39,
+   "node": 76.68,
+   "peri": 131.6,
+   "P": 0.6152,
+   "R_km": 6052,
+   "tilt": 177.4,
+   "day_h": -5832.5,
+   "L0": 181.98
+  },
+  {
+   "name": "EARTH",
+   "a": 1.0,
+   "e": 0.0167,
+   "i": 0.0,
+   "node": 0.0,
+   "peri": 102.9,
+   "P": 1.0,
+   "R_km": 6371,
+   "tilt": 23.44,
+   "day_h": 23.93,
+   "L0": 100.46
+  },
+  {
+   "name": "MARS",
+   "a": 1.5237,
+   "e": 0.0934,
+   "i": 1.85,
+   "node": 49.56,
+   "peri": 336.0,
+   "P": 1.8809,
+   "R_km": 3390,
+   "tilt": 25.19,
+   "day_h": 24.62,
+   "L0": 355.45
+  },
+  {
+   "name": "JUPITER",
+   "a": 5.2026,
+   "e": 0.0484,
+   "i": 1.3,
+   "node": 100.5,
+   "peri": 14.75,
+   "P": 11.862,
+   "R_km": 69911,
+   "tilt": 3.13,
+   "day_h": 9.93,
+   "L0": 34.4
+  },
+  {
+   "name": "SATURN",
+   "a": 9.5549,
+   "e": 0.0555,
+   "i": 2.49,
+   "node": 113.7,
+   "peri": 92.43,
+   "P": 29.457,
+   "R_km": 58232,
+   "tilt": 26.73,
+   "day_h": 10.66,
+   "L0": 49.94
+  },
+  {
+   "name": "URANUS",
+   "a": 19.218,
+   "e": 0.0463,
+   "i": 0.77,
+   "node": 74.0,
+   "peri": 170.9,
+   "P": 84.011,
+   "R_km": 25362,
+   "tilt": 97.77,
+   "day_h": -17.24,
+   "L0": 313.23
+  },
+  {
+   "name": "NEPTUNE",
+   "a": 30.11,
+   "e": 0.009,
+   "i": 1.77,
+   "node": 131.8,
+   "peri": 44.97,
+   "P": 164.79,
+   "R_km": 24622,
+   "tilt": 28.32,
+   "day_h": 16.11,
+   "L0": 304.88
+  }
+ ],
+ "shots": [
+  [
+   0.0,
+   7.0,
+   "THE BIGGEST LIE SCHOOL TOLD YOU: the textbook picture, top-down, planets in a row, orbit rings drawing in as they go round a Sun that never moves"
+  ],
+  [
+   7.0,
+   9.6,
+   "NOW LOADING... bar (bent, straightens, fills) then COMPLETE; under it the Sun sets off"
+  ],
+  [
+   9.6,
+   11.6,
+   "reveal from ahead of the Sun looking back: the true paths stream away behind it; push in"
+  ],
+  [
+   11.6,
+   13.4,
+   "skim past the Sun's surface, its gold path streaking away"
+  ],
+  [
+   13.4,
+   16.8,
+   "swing behind and out to the side, paths sweeping past; THE SUN MOVES AT 230 KM/S"
+  ],
+  [
+   16.8,
+   20.4,
+   "side view, whole system, motion across the frame: stretched waves, planets ahead of the Sun half the time"
+  ],
+  [
+   20.4,
+   23.0,
+   "swoop round close to the Sun, planets passing the camera"
+  ],
+  [
+   23.0,
+   26.0,
+   "pull out to the whole Milky Way: ALL OF IT ORBITS SAGITTARIUS A*"
+  ],
+  [
+   26.0,
+   30.0,
+   "one lap, 230 million years; NOW YOU KNOW."
+  ]
+ ],
+ "reviewTimes": [
+  0.05,
+  0.5,
+  1.5,
+  3,
+  5,
+  6.8,
+  7.5,
+  8.3,
+  9.3,
+  9.8,
+  10.6,
+  11.4,
+  12.0,
+  12.6,
+  13.2,
+  14.2,
+  15.4,
+  16.6,
+  17.6,
+  19,
+  20.2,
+  21,
+  22,
+  22.8,
+  23.6,
+  24.4,
+  25.2,
+  26.2,
+  27.4,
+  28.6,
+  29.6
+ ]
+}
