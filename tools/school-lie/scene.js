@@ -43,13 +43,18 @@ const Y_TODAY = 26.8, yearAt = t => Y_TODAY + rawYear(t);
 const T_MOVE = 7.4, Y_MOVE = yearAt(T_MOVE);
 // the school picture: every planet starts in one straight row from the Sun (as in the textbook), then the real clock runs
 const ALIGN = Number(new URLSearchParams(location.search).get('align') || 200);
-PL.forEach(p => { p.L0 = (((ALIGN - 360 * Y_TODAY / p.P) % 360) + 360) % 360; });
+const SPREAD = [0, 150, 255, 35, 200, 300, 55, 235];          // start angles: planets spread round the Sun so each one reads on its own
+PL.forEach((p, i) => { p.L0 = (((ALIGN + SPREAD[i] - 360 * Y_TODAY / p.P) % 360) + 360) % 360; });
+// the opening shows every planet visibly going round (lap times in seconds below, Kepler order kept); from 7 s on, the real clock
+const HOOK_LAP = [2.4, 3.4, 4.4, 6.2, 11, 16, 23, 30], T_HOOK = 7.0, R_HOOK = 0.32;
+const hookEx = (i, t) => (PL[i].P / HOOK_LAP[i] - R_HOOK) * Math.min(Math.max(t, 0), T_HOOK);
+const HOOKDY = PL.map(() => 0);
 const spinHours = t => t * 4;                                    // planet rotation runs at 4 hours per video second
 
 // ---------- planets: J2000 Kepler elements (mean longitude L0 at J2000), on a compressed map ----------
 // each orbit is scaled by k = 2.2 / sqrt(a), which keeps its shape and the Sun at its focus; sizes enlarged as R^0.5
 const DS = 2.2;
-PL.forEach(p => { p.n = 2 * Math.PI / p.P; p.M0 = (p.L0 - p.peri) * RAD; p.k = DS / Math.sqrt(p.a); p.R = 0.26 * Math.pow(p.R_km / 6371, 0.5); });
+PL.forEach(p => { p.n = 2 * Math.PI / p.P; p.M0 = (p.L0 - p.peri) * RAD + p.n * hookEx(PL.indexOf(p), T_HOOK); p.k = DS / Math.sqrt(p.a); p.R = 0.26 * Math.pow(p.R_km / 6371, 0.5); });
 const VD = VSUN * DS * 0.30;                                     // the Sun's speed on the map, slowed about 3.3x so every planet's wave is visible (stylised, said in the caption)
 function kepler(p, y) {
   const M = p.M0 + p.n * y; let E = M; for (let k = 0; k < 6; k++) E -= (E - p.e * Math.sin(E) - M) / (1 - p.e * Math.cos(E));
@@ -285,7 +290,7 @@ const MOONS = [ // planet, texture, radius km, period days, distance (host radii
   [4, 'callisto', 2410, 16.69, 3.2, 5.5], [5, 'titan', 2575, 15.95, 3.1, 3.9], [7, 'triton', 1353, -5.877, 2.3, 1.0]];
 const moonBodies = MOONS.map(([pi, n, rk, per, k, ph]) => { const m = planetMat('moon_' + n, T_[n], n === 'moon' ? { nrm: T_.moon_n, gain: 1.35 } : { gain: 1.3 });
   const mesh = new T.Mesh(new T.SphereGeometry(PL[pi].R * Math.pow(rk / PL[pi].R_km, 0.6), 48, 36), m); ecl.add(mesh); return { mesh, pi, d: k * PL[pi].R, per, ph, mat: m }; });
-const posD = (i, y) => kepler(PL[i], y).multiplyScalar(PL[i].k);  // Sun-relative, ecliptic axes, map units
+const posD = (i, y) => kepler(PL[i], y + HOOKDY[i]).multiplyScalar(PL[i].k);  // Sun-relative, ecliptic axes, map units
 function moonPos(mb, t, y) { const hp = posD(mb.pi, y), a = 2 * Math.PI * t / (0.6 * Math.pow(Math.abs(mb.per), 0.4)) * Math.sign(mb.per) + mb.ph;
   const eq = bodies[mb.pi].pole, u = V3(1, 0, 0).cross(eq).normalize(), v = eq.clone().cross(u).normalize();
   return hp.addScaledVector(u, mb.d * Math.cos(a)).addScaledVector(v, mb.d * Math.sin(a)); }
@@ -315,22 +320,22 @@ function ribbonMesh(parent, key, nseg, pfn, rgb, { base = 0.18, pw = 1.6, dash =
   for (let k = 0; k <= nseg; k++) { tau.push(k / nseg, k / nseg); side.push(-1, 1); if (k < nseg) { const a = 2 * k; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(new Array(tau.length * 3).fill(0), 3));
   g.setAttribute('aU', new T.Float32BufferAttribute(tau, 1)); g.setAttribute('aSide', new T.Float32BufferAttribute(side, 1)); g.setIndex(idx);
-  const mat = new T.ShaderMaterial({ uniforms: { ...U, uNow: { value: 0 }, uStart: { value: 0 }, uWidth: { value: 3 }, uA: { value: 0 }, uHead: { value: 0.1 } },
+  const mat = new T.ShaderMaterial({ uniforms: { ...U, uNow: { value: 0 }, uStart: { value: 0 }, uWidth: { value: 3 }, uA: { value: 0 }, uHead: { value: 0.1 }, uRef: { value: 0 } },
     transparent: true, depthWrite: false, depthTest: true, blending: T.AdditiveBlending, side: T.DoubleSide,
-    vertexShader: `${LOGV[0]} uniform float uNow; uniform float uStart; uniform float uWidth; attribute float aU; attribute float aSide; varying float vU; varying float vSide; varying float vAge;
+    vertexShader: `${LOGV[0]} uniform float uNow; uniform float uStart; uniform float uWidth; uniform float uRef; attribute float aU; attribute float aSide; varying float vU; varying float vSide; varying float vAge; varying float vDep;
       ${pfn}
       void main(){ float y = mix(uStart, uNow, aU); float dt = max((uNow - uStart)/${nseg}., 1e-6); vU = aU; vSide = aSide; vAge = uNow - y;
         mat4 MV = projectionMatrix*viewMatrix*modelMatrix; vec4 p0 = MV*vec4(P(y),1.), p1 = MV*vec4(P(y+dt),1.), pm = MV*vec4(P(y-dt),1.);
         vec2 s1 = p1.xy/max(p1.w,1e-6), sm = pm.xy/max(pm.w,1e-6);
         vec2 dir = (s1 - sm)*vec2(uAspect,1.); dir = length(dir) > 1e-9 ? normalize(dir) : vec2(1.,0.);
         vec2 n = vec2(-dir.y, dir.x)/vec2(uAspect,1.);
-        float w = uWidth*(0.35 + 0.65*aU);
+        float dep = uRef > 0. ? clamp(uRef/max(p0.w,1e-3), 0.35, 2.6) : 1.; vDep = dep; float w = uWidth*(0.35 + 0.65*aU)*dep;
         gl_Position = p0 + vec4(n*aSide*w/uH*p0.w, 0., 0.); ${LOGV[1]}
         if (p0.w < 1e-6 || p1.w < 1e-6 || pm.w < 1e-6) gl_Position = vec4(0.,0.,-2.,1.); }`,
-    fragmentShader: `${LOGF[0]} uniform float uA; uniform float uHead; varying float vU; varying float vSide; varying float vAge;
+    fragmentShader: `${LOGF[0]} uniform float uA; uniform float uHead; varying float vU; varying float vSide; varying float vAge; varying float vDep;
       void main(){ ${LOGF[1]} ${dash ? `if (fract(vU*${dash.toFixed(1)}) > 0.5) discard;` : ''} float edge = 1. - vSide*vSide; float head = exp(-vAge/uHead);
         float b = ${base.toFixed(3)} + ${(1 - base).toFixed(3)}*pow(vU, ${pw.toFixed(2)}) + 1.2*head;
-        gl_FragColor = vec4(vec3(${rgb.join(',')})*b*edge*uA, 1.); }` });
+        gl_FragColor = vec4(vec3(${rgb.join(',')})*b*edge*uA*clamp(0.45 + 0.55*vDep, 0.4, 1.4), 1.); }` });
   mat.customProgramCacheKey = () => 'rib_' + key;
   const mesh = new T.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 6; parent.add(mesh); return mat;
 }
@@ -473,7 +478,7 @@ const rotN = (v, deg) => v.clone().applyQuaternion(new T.Quaternion().setFromAxi
 // the opening: low along the row of planets (Neptune huge in the foreground, the Sun blazing at the far end), then a crane up and round
 const ROW = e2g(V3(Math.cos(ALIGN * RAD), Math.sin(ALIGN * RAD), 0)).normalize();
 const elev = (v, deg) => v.clone().multiplyScalar(Math.cos(deg * RAD)).addScaledVector(ECL_N, Math.sin(deg * RAD)).normalize();
-const OPEN_DIR = elev(rotN(ROW, 80), 40), OPEN_DIR2 = elev(rotN(ROW, 95), 45), CRANE_DIR = elev(rotN(ROW, 112), 50);
+const OPEN_DIR = elev(rotN(ROW, 80), 30), OPEN_DIR2 = elev(rotN(ROW, 100), 36), CRANE_DIR = elev(rotN(ROW, 118), 44);
 const OPEN_UP = ECL_N.clone().addScaledVector(ROW, -0.55).normalize(), OPEN_UP2 = ECL_N.clone().addScaledVector(ROW, -0.3).normalize();   // a rolled, diagonal line of planets
 // [t, direction from the Sun to the camera, distance (map units), look point (offset from the Sun), up]
 // the moves follow the reference: textbook top-down zoom out; (loading); from ahead looking back down the paths, push in;
@@ -481,9 +486,9 @@ const OPEN_UP = ECL_N.clone().addScaledVector(ROW, -0.55).normalize(), OPEN_UP2 
 const WAV = ECL_N.clone().addScaledVector(fV, -ECL_N.dot(fV)).normalize();       // looking square on to the waves
 const SIDE = (a, e) => WAV.clone().addScaledVector(fV, a).addScaledVector(fV.clone().cross(WAV), e).normalize();
 const KEYS = [
-  [0.0, OPEN_DIR, 40, ECL_N.clone().multiplyScalar(-1.2), ECL_N],
-  [3.4, OPEN_DIR2, 38, ECL_N.clone().multiplyScalar(-1.2), ECL_N],
-  [6.8, CRANE_DIR, 36, V3(), ECL_N],
+  [0.0, OPEN_DIR, 34, rotN(ROW, 80).multiplyScalar(-2.2), ECL_N],
+  [3.4, OPEN_DIR2, 32, rotN(ROW, 100).multiplyScalar(-2), ECL_N],
+  [6.8, CRANE_DIR, 31, V3(), ECL_N],
   [8.6, D(0.92, 0.25, 0.3), 70, V3(), uV],
   [9.8, D(0.92, 0.25, 0.3), 52, V3(), uV],
   [11.4, D(0.72, 0.62, 0.22), 6.5, fV.clone().multiplyScalar(-0.6), uV],
@@ -577,13 +582,18 @@ const posG = (i, y) => e2g(posD(i, y));
 function planetTags(t) {
   const a = (1 - smooth(6.6, 7.0, t)) + smooth(13.6, 14.2, t) * (1 - smooth(22.6, 23.0, t)); if (a <= 0.01) return;
   const y = yearAt(t), f = 1920 / (2 * Math.tan(FOV * RAD / 2));
-  const boxes = [], yMax = t < 7 ? 1440 : 1260;
+  const boxes = [], yMax = t < 7 ? 1440 : 1260, hook = t < 7, yMin = hook ? 520 : 450;
   [2, 5, 4, 6, 7, 3, 1, 0].forEach(i => { const p = PL[i], P0 = posG(i, y), [x, yy, front] = projWith(camS, P0); if (!front) return;
-    const d = P0.distanceTo(camS.position), r = PL[i].R * (i === 5 ? 2.3 : 1) / d * f;
-    if (x < 70 || x > 1010 || yy < 520 || yy > yMax || d < 3) return;
-    const earth = i === 2, sz = earth ? 30 : 22, lx = Math.min(x + r + 12, 1000), w = p.name.length * sz * 0.78 + 10;
-    const b = [lx - 6, yy - sz * 0.75, lx + w, yy + sz * 0.75]; if (boxes.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1])) return; boxes.push(b);
-    text(p.name, lx, yy, sz, earth ? C_TEAL : C_CREAM, { align: 'left', alpha: a * (earth ? 1 : 0.85), spacing: 2, maxW: 300 }); });
+    const d = P0.distanceTo(camS.position), r = Math.max(4, PL[i].R * (i === 5 ? 2.3 : 1) / d * f);
+    if (x < -20 || x > 1100 || yy < yMin - 40 || yy > yMax + 40 || d < 3) return;
+    const earth = i === 2, sz = earth ? 24 : 18, w = p.name.length * sz * 0.8 + 8, hgt = sz * (earth && hook ? 2.3 : 1.3);
+    const spots = [[x + r + 10, yy, 'left'], [x - r - 10 - w, yy, 'left'], [x - w / 2, yy - r - hgt * 0.7, 'left'], [x - w / 2, yy + r + sz, 'left']];
+    for (const [lx0, ly] of spots) { const lx = Math.min(Math.max(lx0, 90), 990 - w);
+      const b = [lx - 4, ly - sz * 0.7, lx + w, ly - sz * 0.7 + hgt]; if (ly < yMin || ly > yMax) continue;
+      if (boxes.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1])) continue; boxes.push(b);
+      text(p.name, lx, ly, sz, earth ? C_TEAL : C_CREAM, { align: 'left', alpha: a * (earth ? 1 : 0.88), spacing: 2, maxW: 300 });
+      if (earth && hook) text('YOU ARE HERE', lx, ly + sz * 1.05, 15, C_TEAL, { align: 'left', alpha: a * 0.85, spacing: 2, maxW: 300 });
+      return; } });
 }
 function overlay(t, st) {
   // the title: big for the hook, then the compact two lines that stay (as in the reference)
@@ -620,6 +630,7 @@ const R_SUN_D = 0.6;                                            // the Sun's rad
 function setCam(cam, pose, near) { cam.position.copy(pose.pos); cam.up.copy(pose.up); cam.lookAt(pose.look); cam.near = near; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
 window.renderAt = function (t, frame = Math.round(t * 30)) {
   t = clamp(t, 0, DUR - 1e-6);
+  PL.forEach((p, i) => { HOOKDY[i] = hookEx(i, t) - hookEx(i, T_HOOK); });
   const st = state(t), y = yearAt(t);
   U.uTime.value = t;
   renderer.setClearColor('#050a18', 1); renderer.clear();
@@ -668,14 +679,14 @@ window.renderAt = function (t, frame = Math.round(t * 30)) {
   // the Sun, with a big warm halo (the photoreal references' look)
   const sunS = R_SUN_D / R_SUN; sunMesh.scale.setScalar(sunS); corona.scale.setScalar(sunS);
   sunMesh.visible = true; corona.visible = dS < 90; corona.material.uniforms.uA.value = 0.9;
-  sunGlare.visible = true; sunGlare.scale.setScalar(Math.max(R_SUN_D * 9, dS * 0.09)); sunGlare.material.uniforms.uA.value = 0.75 * smooth(2.5, 8, dS);
-  halo.scale.setScalar(Math.max(R_SUN_D * 14, dS * 0.75)); halo.material.uniforms.uA.value = 0.55 * (1 - 0.6 * galA) * (0.35 + 0.65 * smooth(2.5, 9, dS));
+  sunGlare.visible = true; sunGlare.scale.setScalar(Math.max(R_SUN_D * 9, dS * 0.09)); const hookDim = 1 - 0.7 * (1 - smooth(6.6, 7.4, t)); sunGlare.material.uniforms.uA.value = 0.75 * smooth(2.5, 8, dS) * hookDim;
+  halo.scale.setScalar(Math.max(R_SUN_D * 14, dS * 0.75)); halo.material.uniforms.uA.value = 0.55 * hookDim * (1 - 0.6 * galA) * (0.35 + 0.65 * smooth(2.5, 9, dS));
   // orbits: drawn in as the planets go round (school), back during the lap
   astBelt.material.uniforms.uY.value = kuiper.material.uniforms.uY.value = y;
   const grow = 1, schoolA = 1 - smooth(T_MOVE, T_MOVE + 0.6, t), restA = schoolA + lapA;
   astBelt.material.uniforms.uA.value = schoolA * 0.45 * grow; kuiper.material.uniforms.uA.value = schoolA * 0.3 * grow;
-  rings.forEach((m, i) => { m.uniforms.uNow.value = y; const frac = lapA > 0.01 ? 0.995 : 0.995 * grow; m.uniforms.uStart.value = y - PL[i].P * Math.max(frac, 0.002);
-    m.uniforms.uA.value = restA * 0.95 * (1 - smear); m.uniforms.uWidth.value = 4 + 2 * lapA; m.uniforms.uHead.value = 0.02; });
+  rings.forEach((m, i) => { m.uniforms.uNow.value = y + HOOKDY[i]; m.uniforms.uRef.value = t < 9 ? dS : 0; const frac = lapA > 0.01 ? 0.995 : 0.995 * grow; m.uniforms.uStart.value = y - PL[i].P * Math.max(frac, 0.002);
+    m.uniforms.uA.value = restA * 0.95 * (1 - smear); m.uniforms.uWidth.value = (t < 9 ? 5 : 4) + 2 * lapA; m.uniforms.uHead.value = 0.02; });
   smears.forEach((m, i) => { m.uniforms.uNow.value = y; m.uniforms.uStart.value = y - PL[i].P; m.uniforms.uA.value = smear * 0.85; m.uniforms.uWidth.value = 4; m.uniforms.uHead.value = 1e-6; });
   const moveA = smooth(T_MOVE, T_MOVE + 0.4, t) * (1 - smooth(24.2, 25.0, t));
   trails.forEach((m, i) => { m.uniforms.uNow.value = y; m.uniforms.uStart.value = Y_MOVE; m.uniforms.uA.value = moveA * (i === 2 ? 1.5 : 0.85);
