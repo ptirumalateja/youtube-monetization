@@ -120,7 +120,7 @@ const sky = new T.Group(); sSolar.add(sky);
 }
 // the Milky Way all round us: baked panorama in galactic coordinates (gen_sky.py), on a sphere that follows the camera
 const skyTex = await new Promise(res => new T.TextureLoader().load('assets/sky.jpg', t => { t.colorSpace = T.NoColorSpace; t.generateMipmaps = false; t.minFilter = T.LinearFilter; res(t); /* no mips: the longitude seam would pick the smallest one */ }));
-const skyMat = new T.ShaderMaterial({ uniforms: { uMap: { value: skyTex }, uA: { value: 1 }, uGain: { value: 1 } }, depthWrite: false, depthTest: false, side: T.BackSide,
+const skyMat = new T.ShaderMaterial({ uniforms: { uMap: { value: skyTex }, uA: { value: 1 }, uGain: { value: 1 } }, depthWrite: false, depthTest: false, side: T.BackSide, transparent: true, blending: T.AdditiveBlending,   // additive: the galaxy layer shows through during the pull-out
   vertexShader: `varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
   fragmentShader: `uniform sampler2D uMap; uniform float uA; uniform float uGain; varying vec3 vD;
     void main(){ vec3 d = normalize(vD); float l = atan(d.y, d.x), b = asin(clamp(d.z, -1., 1.));
@@ -617,8 +617,9 @@ window.renderAt = function (t, frame = Math.round(t * 30)) {
     const phi = lapPhase(t); galaxy.rotation.z = -phi;
     plateMat.uniforms.uA.value = galA; galStars.material.uniforms.uA.value = galA;
     neighbourhood.material.uniforms.uA.value = 0.22 * galA * (1 - smooth(24.5, 26, t));
-    bulge.scale.setScalar(26000); bulge.material.uniforms.uA.value = 0.4 * galA;
-    bh.scale.setScalar(6000); bh.material.uniforms.uA.value = galA;
+    const dGC = camG.position.distanceTo(GC);   // keep Sgr A* and the core visible while the disc is still edge-on
+    bulge.scale.setScalar(Math.max(26000, dGC * 0.3)); bulge.material.uniforms.uA.value = 0.4 * galA * (1 + 1.2 * (1 - smooth(25.2, 26.2, t)));
+    bh.scale.setScalar(Math.max(6000, dGC * 0.06)); bh.material.uniforms.uA.value = galA;
     lapTrail.uniforms.uStart.value = 0; lapTrail.uniforms.uNow.value = Math.max(phi, 1e-4); lapTrail.uniforms.uWidth.value = 6; lapTrail.uniforms.uHead.value = 0.04;
     lapTrail.uniforms.uA.value = phi > 1e-3 ? 1 : 0;
     lapCircle.uniforms.uStart.value = 0; lapCircle.uniforms.uNow.value = 2 * Math.PI; lapCircle.uniforms.uWidth.value = 2.6; lapCircle.uniforms.uHead.value = 1e-6;
@@ -636,7 +637,7 @@ window.renderAt = function (t, frame = Math.round(t * 30)) {
   const dS = poseS.pos.distanceTo(V3()), showSolar = 1;
   setCam(camS, poseS, Math.max(2e-4, Math.min(dS, poseS.pos.distanceTo(poseS.look)) * 2e-3));
   if (sunNdc) { const so = V3().project(camS); const k = smooth(T_OUT, T_OUT + 1.2, t); camS.projectionMatrix.elements[8] += (so.x - sunNdc.x) * k; camS.projectionMatrix.elements[9] += (so.y - sunNdc.y) * k; }
-  const skyFade = smooth(24.4, 25.8, t); sky.visible = skyFade < 0.999; sky.position.copy(camS.position); skyMat.uniforms.uA.value = 1 - skyFade; skyMat.uniforms.uGain.value = 1.35;
+  const skyFade = smooth(25.0, 26.1, t); sky.visible = skyFade < 0.999; sky.position.copy(camS.position); skyMat.uniforms.uA.value = 1 - skyFade; skyMat.uniforms.uGain.value = 1.35;
   const lapA = smooth(24.6, 26.0, t), smear = smooth(26.3, 27.0, t);
   bodies.forEach((b, i) => { const pe = posD(i, y); b.group.position.copy(pe); b.group.scale.setScalar(1);
     b.spin.rotation.y = spinHours(t) / Math.abs(PL[i].day_h) * 2 * Math.PI * Math.sign(PL[i].day_h) + i * 1.3; b.group.visible = smear < 0.95;
