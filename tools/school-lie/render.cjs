@@ -20,7 +20,7 @@ const server = http.createServer((req, res) => {
     const page = await browser.newPage({ viewport: { width: 540, height: 960 }, deviceScaleFactor: 1 });
     page.on('pageerror', e => { console.error('[pageerror]', e.message); process.exitCode = 1; });
     page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.error('[console]', m.text().slice(0, 400)); });
-    await page.goto(`http://127.0.0.1:${server.address().port}/?w=${w}`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/?w=${w}${process.env.Q || ''}`);
     await page.waitForFunction(() => window.ready === true, null, { timeout: 300000 });
     const mono = await page.evaluate(({ total, fps }) => { let prev = 0; for (let f = 0; f < total; f++) { const s = window.stateAt(f / fps); s.km = s.myr;
       if (s.km < prev) return `backwards at frame ${f}`; prev = s.km; } return 'ok'; }, { total, fps: spec.fps });

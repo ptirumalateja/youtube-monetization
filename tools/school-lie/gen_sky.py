@@ -32,19 +32,20 @@ def blur(a, sigma):
         a = _box(_box(a, r, 0), r, 1)
     return a
 
-s3 = blur(L, 3.0)
+s3 = blur(L, 9.0)                                          # wide enough to melt the source's 8-bit steps and mask edges
 s40 = blur(L, 40.0)
 stars = np.clip((L - blur(L, 1.6)) * 7.0, 0, 1)            # the photo's point sources
 
 # fine procedural clouds (value noise octaves, upsampled), so the lifted band is not smooth plastic
 rng = np.random.default_rng(7)
-def octave(n):
-    g = rng.random((n // 2, n)).astype(np.float32)
-    return np.asarray(Image.fromarray(g, mode='F').resize((W, H), Image.BICUBIC), dtype=np.float32)
+def octave(n):   # periodic in longitude, so there is no seam at the anticentre (l = 180 deg)
+    g = rng.random((n // 2, n)).astype(np.float32); g = np.concatenate([g[:, -2:], g, g[:, :3]], axis=1)
+    cell = W / n; big = np.asarray(Image.fromarray(g, mode='F').resize((int(round(cell * (n + 5))), H), Image.BICUBIC), dtype=np.float32)
+    o = int(round(cell * 2)); return big[:, o:o + W]
 fbm = sum(octave(n) * a for n, a in [(64, 0.5), (256, 0.25), (1024, 0.15), (4096, 0.1)])
 fbm = (fbm - fbm.mean()) / fbm.std()
 
-band = np.clip((s3 - 0.014) / 0.075, 0, 1) ** 0.8                  # 0..1 brightness of the Milky Way
+band = np.clip((s3 - 0.010) / 0.08, 0, 1) ** 1.1                  # 0..1 brightness of the Milky Way
 glow = np.clip((s40 - 0.008) / 0.04, 0, 1) ** 1.2                    # wide soft halo round the band
 band = np.clip(band * (0.82 + 0.2 * fbm), 0, 1.3)
 

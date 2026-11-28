@@ -8,7 +8,7 @@
 | Voice | None. SFX only, no music (add trending audio in-app) |
 | Source | `tools/school-lie/` on branch `claude/project-thread-q06emg` |
 
-Built on the beats of Teja's reference (school diagram, NOW LOADING bar, reveal from above, Sun fly-by, side view, close swoop), with the Not a Vortex engine's true motion and a galaxy pull-out to Sagittarius A*.
+Built on the beats of Teja's reference (cinematic low pass along the planets instead of a flat diagram, NOW LOADING bar, reveal from above, Sun fly-by, side view, close swoop), with the Not a Vortex engine's true motion and a galaxy pull-out to Sagittarius A*.
 
 ## Publish copy (same for Instagram, Facebook and YouTube Shorts)
 

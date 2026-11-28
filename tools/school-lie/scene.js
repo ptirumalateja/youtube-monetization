@@ -119,7 +119,7 @@ const sky = new T.Group(); sSolar.add(sky);
   pointCloud(sky, pos, { aC: [c, 2] }, m);
 }
 // the Milky Way all round us: baked panorama in galactic coordinates (gen_sky.py), on a sphere that follows the camera
-const skyTex = await new Promise(res => new T.TextureLoader().load('assets/sky.jpg', t => { t.colorSpace = T.NoColorSpace; t.generateMipmaps = true; t.minFilter = T.LinearMipmapLinearFilter; t.anisotropy = 8; res(t); }));
+const skyTex = await new Promise(res => new T.TextureLoader().load('assets/sky.jpg', t => { t.colorSpace = T.NoColorSpace; t.generateMipmaps = false; t.minFilter = T.LinearFilter; res(t); /* no mips: the longitude seam would pick the smallest one */ }));
 const skyMat = new T.ShaderMaterial({ uniforms: { uMap: { value: skyTex }, uA: { value: 1 }, uGain: { value: 1 } }, depthWrite: false, depthTest: false, side: T.BackSide,
   vertexShader: `varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
   fragmentShader: `uniform sampler2D uMap; uniform float uA; uniform float uGain; varying vec3 vD;
@@ -470,13 +470,18 @@ const fV = VG.clone(), sV = (() => { const d = V3(-Math.cos(18 * RAD), 0, Math.s
 const D = (a, b, c) => fV.clone().multiplyScalar(a).addScaledVector(sV, b).addScaledVector(uV, c).normalize();
 const UP_IN = VG.clone().addScaledVector(ECL_N, -VG.dot(ECL_N)).normalize();      // the Sun's motion, flattened into the ecliptic
 const rotN = (v, deg) => v.clone().applyQuaternion(new T.Quaternion().setFromAxisAngle(ECL_N, deg * RAD));
-const SCHOOL_DIR = ECL_N.clone().addScaledVector(sV, 0.22).normalize();
+// the opening: low along the row of planets (Neptune huge in the foreground, the Sun blazing at the far end), then a crane up and round
+const ROW = e2g(V3(Math.cos(ALIGN * RAD), Math.sin(ALIGN * RAD), 0)).normalize();
+const elev = (v, deg) => v.clone().multiplyScalar(Math.cos(deg * RAD)).addScaledVector(ECL_N, Math.sin(deg * RAD)).normalize();
+const OPEN_DIR = elev(rotN(ROW, 70), 11), OPEN_DIR2 = elev(rotN(ROW, 50), 15), CRANE_DIR = elev(rotN(ROW, 60), 34);
+const OPEN_UP = ECL_N.clone().addScaledVector(ROW, -0.55).normalize(), OPEN_UP2 = ECL_N.clone().addScaledVector(ROW, -0.3).normalize();   // a rolled, diagonal line of planets
 // [t, direction from the Sun to the camera, distance (map units), look point (offset from the Sun), up]
 // the moves follow the reference: textbook top-down zoom out; (loading); from ahead looking back down the paths, push in;
 // skim the Sun; swing behind and out; wide side view with the motion across the frame; swoop round close; then the galaxy
 const KEYS = [
-  [0.0, SCHOOL_DIR, 10.5, V3(), UP_IN],
-  [6.8, rotN(SCHOOL_DIR, 14), 46, V3(), rotN(UP_IN, 14)],
+  [0.0, OPEN_DIR, 12.5, ROW.clone().multiplyScalar(2.6), OPEN_UP],
+  [3.4, OPEN_DIR2, 17, ROW.clone().multiplyScalar(2.2), OPEN_UP2],
+  [6.8, CRANE_DIR, 30, V3(), ECL_N],
   [8.6, D(0.92, 0.25, 0.3), 70, V3(), uV],
   [9.8, D(0.92, 0.25, 0.3), 52, V3(), uV],
   [11.4, D(0.72, 0.62, 0.22), 6.5, fV.clone().multiplyScalar(-0.6), uV],
@@ -661,6 +666,8 @@ window.renderAt = function (t, frame = Math.round(t * 30)) {
   sunTrailMat.uniforms.uLen.value = Math.max(0, y - Y_MOVE) * VD; sunTrailMat.uniforms.uA.value = moveA * 1.1; sunTrailMat.uniforms.uWidth.value = dS < 8 ? 60 : 12;
   dustMat.uniforms.uS.value = y - Y_MOVE; dustMat.uniforms.uA.value = smooth(9.6, 10.2, t) * (1 - smooth(22.5, 23.5, t)) * 0.55;
   mythTrails.forEach(m => { m.uniforms.uA.value = 0; }); mythBeads.forEach(b => { b.visible = false; }); mythSun.visible = false; mythTail.uniforms.uA.value = 0;
+  const HIDE = (params.get('hide') || '').split(',');
+  if (HIDE.includes('halo')) halo.visible = false; if (HIDE.includes('glare')) sunGlare.visible = false; if (HIDE.includes('corona')) corona.visible = false; if (HIDE.includes('belts')) { astBelt.visible = kuiper.visible = false; } if (HIDE.includes('dust')) dustMat.uniforms.uA.value = 0; if (HIDE.includes('sky')) skySphere.visible = false; if (HIDE.includes('ecl')) ecl.visible = false; if (HIDE.includes('sun')) sunMesh.visible = false;
   renderer.render(sSolar, camS);
   const load = smooth(7.0, 7.3, t) * (1 - smooth(9.4, 9.6, t));
   drawFilm(0.32 * load, 12 * load);

@@ -1,6 +1,6 @@
 # The Biggest Lie School Told You (Slow Light, 30 s)
 
-Teja's reference reel's beats (gold title, flat school diagram with rings drawing in, NOW LOADING bar -> COMPLETE, reveal from above, skim past the Sun, swing to the side view, close swoop) on the Not a Vortex engine (true galactic-frame paths at 230 km/s, ecliptic 60.2 deg to the galaxy), ending with a pull-out to the Milky Way, Sagittarius A* and one 230-million-year lap.
+Teja's reference reel's beats (gold title, a low cinematic pass along the row of planets craning up as the orbits draw in (Teja: no flat school diagram), NOW LOADING bar -> COMPLETE, reveal from above, skim past the Sun, swing to the side view, close swoop) on the Not a Vortex engine (true galactic-frame paths at 230 km/s, ecliptic 60.2 deg to the galaxy), ending with a pull-out to the Milky Way, Sagittarius A* and one 230-million-year lap.
 Forked from `tools/not-a-vortex` (branch `claude/project-thread-k71kjg`); see that README for the engine (Kepler orbits, IAU poles, ribbon paths, galaxy plate).
 
 ```sh
