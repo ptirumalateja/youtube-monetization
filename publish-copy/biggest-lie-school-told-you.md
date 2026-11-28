@@ -2,13 +2,13 @@
 
 | | |
 |---|---|
-| Status | v1 delivered 28 Nov 2026, awaiting Teja's review |
-| Upload file | `final-reels/biggest-lie-school/biggest-lie-school-v1.mp4` (silent copy: `biggest-lie-school-v1_silent.mp4`) |
+| Status | v2 delivered 28 Nov 2026 (wider hook with all orbits, side-on waves, new title after loading), awaiting Teja's review |
+| Upload file | `final-reels/biggest-lie-school/biggest-lie-school-v2.mp4` (silent copy: `biggest-lie-school-v2_silent.mp4`) |
 | Length | 30 s |
 | Voice | None. SFX only, no music (add trending audio in-app) |
 | Source | `tools/school-lie/` on branch `claude/project-thread-q06emg` |
 
-Built on the beats of Teja's reference (cinematic low pass along the planets instead of a flat diagram, NOW LOADING bar, reveal from above, Sun fly-by, side view, close swoop), with the Not a Vortex engine's true motion and a galaxy pull-out to Sagittarius A*.
+Built on the beats of Teja's reference (a wide high view of the whole system with every orbit instead of a flat diagram, NOW LOADING bar, reveal from above, Sun fly-by, side view, close swoop), with the Not a Vortex engine's true motion and a galaxy pull-out to Sagittarius A*.
 
 ## Publish copy (same for Instagram, Facebook and YouTube Shorts)
 
@@ -21,7 +21,7 @@ One lap around Sagittarius A*, the black hole at the centre, takes about 230 mil
 
 Did your school ever show you that the Sun moves? 👇
 
-(Distances compressed, sizes enlarged, speeds sped up so you can see them. Computer-generated visualisation.)
+(Distances compressed, sizes enlarged, time sped up and the Sun's speed slowed on screen so you can see the waves. Computer-generated visualisation.)
 
 **Pinned comment**
 In one year the Sun travels about 7.3 billion km. Earth's whole orbit is only about 0.94 billion km around, which is why Earth's path is a stretched wave and never a loop. Where do you think we'll be in 230 million years?
@@ -33,7 +33,7 @@ In one year the Sun travels about 7.3 billion km. Earth's whole orbit is only ab
 - Sun's speed around the galaxy about 230 km/s, which is about 48.5 AU per year (7.3 billion km); Earth's orbit is 2π AU, about 0.94 billion km.
 - Ecliptic tilted 60.2° to the galactic plane; the Sun's motion is 60.6° out of the ecliptic, so Earth is ahead of the Sun about 50% of each orbit (checked in `render.cjs`).
 - Sagittarius A* about 4.3 million solar masses, about 26,700 light years away; one galactic year about 230 million years (first dinosaurs about 230-235 million years ago).
-- Stylised: distances compressed (radius = 2.2 √a), sizes enlarged, time sped up; the planets start in one row only for the textbook picture.
+- Stylised: distances compressed (radius = 2.2 √a), sizes enlarged, time sped up; in v2 the Sun's on-screen speed is 0.3x true relative to the orbits so every wave is readable (still no loops); the planets start in one row only for the textbook picture.
 
 ## Credits (put in the YouTube description)
 Milky Way backdrop built from Solar System Scope's star map (CC BY 4.0, solarsystemscope.com). Earth: NASA Blue Marble. Sound effects from Freesound (see `audio-attribution.md`).

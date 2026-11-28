@@ -34,7 +34,7 @@ const ECL_N = e2g(V3(0, 0, 1));                                  // ecliptic nor
 // ---------- clocks ----------
 // y: years since J2000.0 (orbits). The orrery opens on today's positions (2026.8), then runs at RATE years per video second.
 // school diagram slow, a fast stretch hidden under the loading bar (so the paths already exist at the reveal), then the ride
-const RATE = [[0, 0.1], [7.0, 0.1], [7.6, 0.6], [9.2, 0.6], [9.8, 0.26], [23, 0.26], [26, 0.5], [30, 0.5]];
+const RATE = [[0, 0.32], [7.0, 0.32], [7.6, 0.6], [9.2, 0.6], [9.8, 0.26], [23, 0.26], [26, 0.5], [30, 0.5]];
 const rateAt = t => { for (let k = 1; k < RATE.length; k++) if (t <= RATE[k][0]) { const [t0, r0] = RATE[k - 1], [t1, r1] = RATE[k]; return mixv(r0, r1, smooth(t0, t1, t)); } return RATE.at(-1)[1]; };
 const STEP = 1 / 600, NT = Math.round(DUR / STEP), YR = new Float64Array(NT + 1);
 for (let i = 0; i < NT; i++) YR[i + 1] = YR[i] + rateAt((i + 0.5) * STEP) * STEP;
@@ -50,7 +50,7 @@ const spinHours = t => t * 4;                                    // planet rotat
 // each orbit is scaled by k = 2.2 / sqrt(a), which keeps its shape and the Sun at its focus; sizes enlarged as R^0.5
 const DS = 2.2;
 PL.forEach(p => { p.n = 2 * Math.PI / p.P; p.M0 = (p.L0 - p.peri) * RAD; p.k = DS / Math.sqrt(p.a); p.R = 0.26 * Math.pow(p.R_km / 6371, 0.5); });
-const VD = VSUN * DS;                                            // the Sun's speed on the map: Earth's wave keeps its true stretch (48.5 radii per orbit)
+const VD = VSUN * DS * 0.30;                                     // the Sun's speed on the map, slowed about 3.3x so every planet's wave is visible (stylised, said in the caption)
 function kepler(p, y) {
   const M = p.M0 + p.n * y; let E = M; for (let k = 0; k < 6; k++) E -= (E - p.e * Math.sin(E) - M) / (1 - p.e * Math.cos(E));
   const xv = p.a * (Math.cos(E) - p.e), yv = p.a * Math.sqrt(1 - p.e * p.e) * Math.sin(E);
@@ -473,23 +473,25 @@ const rotN = (v, deg) => v.clone().applyQuaternion(new T.Quaternion().setFromAxi
 // the opening: low along the row of planets (Neptune huge in the foreground, the Sun blazing at the far end), then a crane up and round
 const ROW = e2g(V3(Math.cos(ALIGN * RAD), Math.sin(ALIGN * RAD), 0)).normalize();
 const elev = (v, deg) => v.clone().multiplyScalar(Math.cos(deg * RAD)).addScaledVector(ECL_N, Math.sin(deg * RAD)).normalize();
-const OPEN_DIR = elev(rotN(ROW, 70), 11), OPEN_DIR2 = elev(rotN(ROW, 50), 15), CRANE_DIR = elev(rotN(ROW, 60), 34);
+const OPEN_DIR = elev(rotN(ROW, 80), 40), OPEN_DIR2 = elev(rotN(ROW, 95), 45), CRANE_DIR = elev(rotN(ROW, 112), 50);
 const OPEN_UP = ECL_N.clone().addScaledVector(ROW, -0.55).normalize(), OPEN_UP2 = ECL_N.clone().addScaledVector(ROW, -0.3).normalize();   // a rolled, diagonal line of planets
 // [t, direction from the Sun to the camera, distance (map units), look point (offset from the Sun), up]
 // the moves follow the reference: textbook top-down zoom out; (loading); from ahead looking back down the paths, push in;
 // skim the Sun; swing behind and out; wide side view with the motion across the frame; swoop round close; then the galaxy
+const WAV = ECL_N.clone().addScaledVector(fV, -ECL_N.dot(fV)).normalize();       // looking square on to the waves
+const SIDE = (a, e) => WAV.clone().addScaledVector(fV, a).addScaledVector(fV.clone().cross(WAV), e).normalize();
 const KEYS = [
-  [0.0, OPEN_DIR, 12.5, ROW.clone().multiplyScalar(2.6), OPEN_UP],
-  [3.4, OPEN_DIR2, 17, ROW.clone().multiplyScalar(2.2), OPEN_UP2],
-  [6.8, CRANE_DIR, 30, V3(), ECL_N],
+  [0.0, OPEN_DIR, 40, ECL_N.clone().multiplyScalar(-1.2), ECL_N],
+  [3.4, OPEN_DIR2, 38, ECL_N.clone().multiplyScalar(-1.2), ECL_N],
+  [6.8, CRANE_DIR, 36, V3(), ECL_N],
   [8.6, D(0.92, 0.25, 0.3), 70, V3(), uV],
   [9.8, D(0.92, 0.25, 0.3), 52, V3(), uV],
   [11.4, D(0.72, 0.62, 0.22), 6.5, fV.clone().multiplyScalar(-0.6), uV],
   [12.4, D(0.12, 0.96, 0.25), 3.2, fV.clone().multiplyScalar(-0.75), uV],
   [13.4, D(0.2, 0.9, 0.4), 6.5, fV.clone().multiplyScalar(-1.2), uV],
-  [15.2, D(0.45, 0.8, 0.4), 14, fV.clone().multiplyScalar(-3), uV],
-  [16.8, D(0.62, 0.72, 0.3), 24, fV.clone().multiplyScalar(-5.5), uV],
-  [20.2, D(0.6, 0.62, 0.5), 28, fV.clone().multiplyScalar(-6), uV],
+  [15.2, SIDE(0.35, 0.15), 24, fV.clone().multiplyScalar(-2.5), fV],
+  [16.8, SIDE(0.25, 0.1), 34, fV.clone().multiplyScalar(-4.5), fV],
+  [20.2, SIDE(0.2, -0.05), 38, fV.clone().multiplyScalar(-5.5), fV],
   [21.6, D(0.7, 0.5, 0.6), 9.5, fV.clone().multiplyScalar(-1.2), uV],
   [23.0, D(0.35, 0.4, 0.85), 13, V3(), uV]];
 const cr = (p0, p1, p2, p3, s) => 0.5 * ((2 * p1) + (-p0 + p2) * s + (2 * p0 - 5 * p1 + 4 * p2 - p3) * s * s + (-p0 + 3 * p1 - 3 * p2 + p3) * s * s * s);
@@ -570,13 +572,27 @@ function loadingBar(t) {
   else text('THE REAL MOTION', 540, cy + 92, 34, '#dffaff', { alpha: a * smooth(8.9, 9.05, t), spacing: 6 });
 }
 
+// name tags on every planet (Earth highlighted): in the hook on the orbits, and on the heads of the true paths
+const posG = (i, y) => e2g(posD(i, y));
+function planetTags(t) {
+  const a = (1 - smooth(6.6, 7.0, t)) + smooth(13.6, 14.2, t) * (1 - smooth(22.6, 23.0, t)); if (a <= 0.01) return;
+  const y = yearAt(t), f = 1920 / (2 * Math.tan(FOV * RAD / 2));
+  const boxes = [], yMax = t < 7 ? 1440 : 1260;
+  [2, 5, 4, 6, 7, 3, 1, 0].forEach(i => { const p = PL[i], P0 = posG(i, y), [x, yy, front] = projWith(camS, P0); if (!front) return;
+    const d = P0.distanceTo(camS.position), r = PL[i].R * (i === 5 ? 2.3 : 1) / d * f;
+    if (x < 70 || x > 1010 || yy < 520 || yy > yMax || d < 3) return;
+    const earth = i === 2, sz = earth ? 30 : 22, lx = Math.min(x + r + 12, 1000), w = p.name.length * sz * 0.78 + 10;
+    const b = [lx - 6, yy - sz * 0.75, lx + w, yy + sz * 0.75]; if (boxes.some(c => b[0] < c[2] && b[2] > c[0] && b[1] < c[3] && b[3] > c[1])) return; boxes.push(b);
+    text(p.name, lx, yy, sz, earth ? C_TEAL : C_CREAM, { align: 'left', alpha: a * (earth ? 1 : 0.85), spacing: 2, maxW: 300 }); });
+}
 function overlay(t, st) {
   // the title: big for the hook, then the compact two lines that stay (as in the reference)
   const big = 1 - smooth(6.8, 7.2, t), small = smooth(9.5, 9.9, t);
   goldText('The Biggest Lie', 540, 372, 104, big);
   goldText('School Told You About Planets', 540, 470, 54, big);
-  goldText('“The Biggest Lie School Told You', 540, 330, 50, small);
-  goldText('About How Planets Orbit the Sun”', 540, 392, 50, small);
+  goldText('How the Planets', 540, 330, 62, small);
+  goldText('Really Move', 540, 404, 62, small);
+  planetTags(t);
   loadingBar(t);
   // captions, low in the safe zone
   const cap = (a0, a1) => smooth(a0, a0 + 0.15, t) * (1 - smooth(a1 - 0.2, a1, t));
@@ -641,7 +657,7 @@ window.renderAt = function (t, frame = Math.round(t * 30)) {
   const lapA = smooth(24.6, 26.0, t), smear = smooth(26.3, 27.0, t);
   bodies.forEach((b, i) => { const pe = posD(i, y); b.group.position.copy(pe); b.group.scale.setScalar(1);
     b.spin.rotation.y = spinHours(t) / Math.abs(PL[i].day_h) * 2 * Math.PI * Math.sign(PL[i].day_h) + i * 1.3; b.group.visible = smear < 0.95;
-    glows[i].position.copy(pe); glows[i].material.uniforms.uA.value = smooth(25, 90, dS) * 0.9 * (1 - smear) + 0.35 * smooth(30, 46, dS) * (1 - smooth(6.8, 7.4, t));
+    glows[i].position.copy(pe); glows[i].material.uniforms.uA.value = smooth(25, 90, dS) * 0.9 * (1 - smear) + 0.75 * smooth(14, 26, dS) * (1 - galA);
     glows[i].material.uniforms.uPx.value = 9 + 1.5 * Math.sqrt(i) + 8 * lapA; });
   for (const m of [...mats, ringMat, uRingMat, ...moonBodies.map(mb => mb.mat)]) m.uniforms.uSunPos.value.set(0, 0, 0);
   mats[5].uniforms.uCtr.value.copy(e2g(posD(5, y))); mats[5].uniforms.uRad.value = PL[5].R; mats[5].uniforms.uRingN.value.copy(e2g(bodies[5].pole));
@@ -656,15 +672,15 @@ window.renderAt = function (t, frame = Math.round(t * 30)) {
   halo.scale.setScalar(Math.max(R_SUN_D * 14, dS * 0.75)); halo.material.uniforms.uA.value = 0.55 * (1 - 0.6 * galA) * (0.35 + 0.65 * smooth(2.5, 9, dS));
   // orbits: drawn in as the planets go round (school), back during the lap
   astBelt.material.uniforms.uY.value = kuiper.material.uniforms.uY.value = y;
-  const grow = smooth(0.15, 5.8, t), schoolA = 1 - smooth(T_MOVE, T_MOVE + 0.6, t), restA = schoolA + lapA;
+  const grow = 1, schoolA = 1 - smooth(T_MOVE, T_MOVE + 0.6, t), restA = schoolA + lapA;
   astBelt.material.uniforms.uA.value = schoolA * 0.45 * grow; kuiper.material.uniforms.uA.value = schoolA * 0.3 * grow;
   rings.forEach((m, i) => { m.uniforms.uNow.value = y; const frac = lapA > 0.01 ? 0.995 : 0.995 * grow; m.uniforms.uStart.value = y - PL[i].P * Math.max(frac, 0.002);
     m.uniforms.uA.value = restA * 0.95 * (1 - smear); m.uniforms.uWidth.value = 4 + 2 * lapA; m.uniforms.uHead.value = 0.02; });
   smears.forEach((m, i) => { m.uniforms.uNow.value = y; m.uniforms.uStart.value = y - PL[i].P; m.uniforms.uA.value = smear * 0.85; m.uniforms.uWidth.value = 4; m.uniforms.uHead.value = 1e-6; });
   const moveA = smooth(T_MOVE, T_MOVE + 0.4, t) * (1 - smooth(24.2, 25.0, t));
-  trails.forEach((m, i) => { m.uniforms.uNow.value = y; m.uniforms.uStart.value = Y_MOVE; m.uniforms.uA.value = moveA * (i === 2 ? 1.3 : 1.05);
-    m.uniforms.uWidth.value = (i === 2 ? 11 : 9) * (dS < 12 ? 1.3 : 1); m.uniforms.uHead.value = 0.04; });
-  sunTrailMat.uniforms.uLen.value = Math.max(0, y - Y_MOVE) * VD; sunTrailMat.uniforms.uA.value = moveA * 1.1; sunTrailMat.uniforms.uWidth.value = dS < 8 ? 60 : 12;
+  trails.forEach((m, i) => { m.uniforms.uNow.value = y; m.uniforms.uStart.value = Y_MOVE; m.uniforms.uA.value = moveA * (i === 2 ? 1.5 : 0.85);
+    m.uniforms.uWidth.value = (i === 2 ? 14 : 8) * (dS < 12 ? 1.3 : 1); m.uniforms.uHead.value = 0.04; });
+  sunTrailMat.uniforms.uLen.value = Math.max(0, y - Y_MOVE) * VD; sunTrailMat.uniforms.uA.value = moveA * 1.1; sunTrailMat.uniforms.uWidth.value = dS < 8 ? 60 : 20;
   dustMat.uniforms.uS.value = y - Y_MOVE; dustMat.uniforms.uA.value = smooth(9.6, 10.2, t) * (1 - smooth(22.5, 23.5, t)) * 0.55;
   mythTrails.forEach(m => { m.uniforms.uA.value = 0; }); mythBeads.forEach(b => { b.visible = false; }); mythSun.visible = false; mythTail.uniforms.uA.value = 0;
   const HIDE = (params.get('hide') || '').split(',');
