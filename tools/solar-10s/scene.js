@@ -299,6 +299,21 @@ function belt(n, r0, r1, thick, key, rgb, size) {
   m.customProgramCacheKey = () => key; const p = new T.Points(g, m); p.frustumCulled = false; scene.add(p); return m;
 }
 const specks = R1 ? belt(26000, 5, 46, 0.03, 'specks', [1., 0.9, 0.78], 1.5) : null;
+// R1: the orbit paths drawn by moving particles: thousands of short glowing arcs (motion streaks) running round the Sun,
+// bunched along each planet's orbit and the belts, each moving at its own Kepler speed, lit by the Sun
+if (R1) { const NS = 24000, pos = [], at = [], seg = [];
+  const lanes = [...PL.map(p => p.a), (PL[3].a + PL[4].a) / 2, (PL[3].a + PL[4].a) / 2 + 1.2];
+  for (let i = 0; i < NS; i++) { const lane = rnd() < 0.55, r = lane ? lanes[Math.floor(rnd() * lanes.length)] + gauss() * 0.35 : 4.6 + 40 * Math.pow(rnd(), 1.4);
+    const th = rnd() * 2 * Math.PI, len = (0.4 + 1.6 * rnd()) * (lane ? 1.3 : 1), br = 0.25 + 0.75 * Math.pow(rnd(), 2), h = 0.03 + 0.08 * rnd();
+    for (const e of [0, 1]) { pos.push(r, th, h); at.push(len, br, e); } }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('aS', new T.Float32BufferAttribute(at, 3));
+  const m = new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
+    vertexShader: `uniform float uTime; attribute vec3 aS; varying float vB; varying float vE; void main(){ float r = position.x;
+      float w = ${(19 * RAD / DUR).toFixed(6)}*pow(max(r, 6.)/12., -1.5); float th = position.y + w*uTime*2.2 - aS.z*aS.x/r;
+      vec3 P = vec3(r*cos(th), position.z, -r*sin(th)); vE = aS.z; float I = 1.0/(1. + pow(r/14., 2.1));
+      vB = aS.y*(0.25 + 1.6*I); gl_Position = projectionMatrix*viewMatrix*vec4(P, 1.); }`,
+    fragmentShader: `varying float vB; varying float vE; void main(){ gl_FragColor = vec4(vec3(1.,.9,.76)*vB*(1. - vE)*0.13, 1.); }` });
+  m.customProgramCacheKey = () => 'streaks'; const ls = new T.LineSegments(g, m); ls.frustumCulled = false; ls.renderOrder = 4; scene.add(ls); }
 const astBelt = CLIP === 'B' ? belt(9000, 12.2, 14.6, 0.12, 'ast', [0.9, 0.82, 0.7], 2.4) : null;
 const kuiper = CLIP === 'B' ? belt(7000, 34, 44, 0.5, 'kuiper', [0.6, 0.72, 0.9], 2.2) : null;
 
@@ -425,7 +440,7 @@ window.renderAt = function (t, frame = Math.round(t * 30)) {
   if (discMat) discMat.uniforms.uPl.value.forEach((v, i) => v.set(...bodies[i].g.position.toArray(), PL[i].R));
   renderer.setClearColor('#03060e', 1); renderer.clear(); renderer.render(scene, cam);
   // finishing: bloom (two blurred additive passes), light grain, no dark vignette (FB reads dark edges as borders)
-  ctx.save(); ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(film, 0, 0, 1080, 1920);
+  ctx.save(); ctx.imageSmoothingQuality = 'high'; ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(film, 0, 0, 1080, 1920);
   ctx.globalCompositeOperation = 'lighter'; ctx.filter = 'blur(8px) brightness(0.8)'; ctx.globalAlpha = 0.35; ctx.drawImage(film, 0, 0, 1080, 1920);
   ctx.filter = 'blur(40px)'; ctx.globalAlpha = 0.3; ctx.drawImage(film, 0, 0, 1080, 1920); ctx.restore();
   ctx.save(); ctx.globalAlpha = 0.035; ctx.globalCompositeOperation = 'overlay'; ctx.drawImage(grain[frame % 4], 0, 0, 1080, 1920); ctx.restore();

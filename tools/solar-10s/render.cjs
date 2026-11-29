@@ -20,7 +20,7 @@ const server = http.createServer((req, res) => {
     const page = await browser.newPage({ viewport: { width: 540, height: 960 }, deviceScaleFactor: 1 });
     page.on('pageerror', e => { console.error('[pageerror]', e.message); process.exitCode = 1; });
     page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') console.error('[console]', m.text().slice(0, 400)); });
-    await page.goto(`http://127.0.0.1:${server.address().port}/solar-10s/index.html?w=${w}&clip=${clip}${process.env.Q || ''}`);
+    await page.goto(`http://127.0.0.1:${server.address().port}/solar-10s/index.html?w=${w}&clip=${clip}${process.env.Q || ''}`, { timeout: 300000 });
     await page.waitForFunction(() => window.ready === true, null, { timeout: 300000 });
     if (process.argv.includes('--stills')) {
       const times = (process.env.TIMES || '0,0.4,1,2,3,5,7,9,9.96').split(',').map(Number);
