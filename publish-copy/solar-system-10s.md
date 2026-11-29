@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | Drift v7 29 Nov 2026 (v6 look + tighter textured Sun, rock rings orbiting each planet path, push-in toward the planets, planets 1.3x), awaiting Teja's review |
+| Status | Drift v7 29 Nov 2026 (v6 look + tighter textured Sun, rock rings orbiting each planet path, push-in toward the planets, planets 1.3x), APPROVED by Teja (ready to post) |
 | Upload file | `final-reels/solar-system-10s/solar-drift-v7.mp4` (silent copy: `solar-drift-v7_silent.mp4`) |
 | Length | 10 s each |
 | Voice | None. SFX only, no music (add trending audio in-app) |
