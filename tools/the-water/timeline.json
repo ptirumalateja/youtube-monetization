@@ -1,0 +1,10 @@
+{
+ "_comment": "The Water You're In. All times in seconds; scene.js, overlay.py and mix.py read these.",
+ "duration": 14.5, "fps": 30,
+ "wave0": 0.75, "flip0": 0.95, "flip1": 1.45, "splash": 1.4,
+ "sink0": 1.5, "headUnder": 3.6, "sink1": 4.6,
+ "swim0": 1.7, "fin0": 5.0, "tug": 7.05, "gone": 7.45,
+ "boat0": 7.9, "pass": 9.05, "shore": 11.0,
+ "capA": [0.2, 1.9], "capB": [2.0, 4.7],
+ "card": 11.4
+}
