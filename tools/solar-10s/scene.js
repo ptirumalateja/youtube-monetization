@@ -194,7 +194,7 @@ if (R1) { const tanH = Math.tan(cam.fov / 2 * RAD) * 9 / 16;
     if (!R1_A[i]) { const s0 = near(c0, x0, y0, dpx), s1 = near(c1, x1, y1, dpx); p.R = s0.R; p.r0 = Math.hypot(s0.P.x, s0.P.z); p.r1 = Math.hypot(s1.P.x, s1.P.z); p.t0 = Math.atan2(-s0.P.z, s0.P.x); p.t1 = Math.atan2(-s1.P.z, s1.P.x); }
     else { p.r0 = p.r1 = R1_A[i]; p.t0 = far(c0, p.r0, x0); p.t1 = far(c1, p.r0, x1); const P = V3(p.r0 * Math.cos(p.t0), 0, -p.r0 * Math.sin(p.t0)); p.R = depthOf(c0, P) * (dpx / 720) * tanH; }
     if (p.t1 - p.t0 > Math.PI) p.t1 -= 2 * Math.PI; if (p.t0 - p.t1 > Math.PI) p.t1 += 2 * Math.PI;
-    p.t1 = p.t0 + 19 * RAD * Math.pow(Math.max((p.r0 + p.r1) / 2, 6) / 12, -1.5);   // revolve: Earth about 19 deg in 10 s, outer planets slower (Kepler), all counter-clockwise
+    // v6: end positions are the ref's own (measured), so every planet travels exactly as far as in the ref
     p.spin = { jupiter: 1.3, saturn: 1.15, uranus: -0.9, neptune: 0.9, earth: 0.9, mars: 0.85, venus: -0.4, mercury: 0.3 }[p.n];
     p.a = (p.r0 + p.r1) / 2; console.warn('R1', p.n, 'r', p.r0.toFixed(2), p.r1.toFixed(2), 'th', (p.t0 / RAD).toFixed(1), 'dTh', ((p.t1 - p.t0) / RAD).toFixed(2), 'R', p.R.toFixed(3)); }); }
 const TX = {};
