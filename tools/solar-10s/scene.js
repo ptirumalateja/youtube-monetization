@@ -82,7 +82,7 @@ const skySphere = new T.Mesh(new T.SphereGeometry(9e4, 128, 96), skyMat); skySph
   for (let i = 0; i < 70000; i++) { let d;
     for (;;) { const u = rnd() * 2 - 1, a = rnd() * 2 * Math.PI, s = Math.sqrt(1 - u * u); d = V3(s * Math.cos(a), s * Math.sin(a), u); if (rnd() < 0.12 + 0.88 * Math.exp(-u * u * 60) * (0.4 + 0.6 * Math.exp(-Math.pow(Math.atan2(d.y, d.x), 2) / 0.8))) break; }
     d.applyQuaternion(skyQInv); d.set(d.x, d.z, -d.y).multiplyScalar(8e4);
-    const big = i < 90; pos.push(d.x, d.y, d.z); c.push(big ? 0.75 + 0.25 * rnd() : Math.pow(rnd(), 4.5) * 0.7, rnd(), rnd()); }
+    const big = i < (R1 ? 0 : 90); if (R1 && i % 3) continue; pos.push(d.x, d.y, d.z); c.push(big ? 0.75 + 0.25 * rnd() : Math.pow(rnd(), 4.5) * (R1 ? 0.3 : 0.7), rnd(), rnd()); }
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('aC', new T.Float32BufferAttribute(c, 3));
   const m = new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, depthTest: false, blending: T.AdditiveBlending,
     vertexShader: `uniform float uH; uniform float uTime; attribute vec3 aC; varying vec3 vC; varying float vTw; void main(){ vC = aC; vTw = 0.82 + 0.18*sin(uTime*(2. + 5.*aC.z) + aC.y*40.);
@@ -96,7 +96,7 @@ const skySphere = new T.Mesh(new T.SphereGeometry(9e4, 128, 96), skyMat); skySph
 }
 
 // ================= SUN =================
-const R_SUN = R1 ? 3.9 : CLIP === 'A' ? 2.2 : 1.25;
+const R_SUN = R1 ? 3.1 : CLIP === 'A' ? 2.2 : 1.25;
 const sunMesh = new T.Mesh(new T.SphereGeometry(R_SUN, 160, 120), new T.ShaderMaterial({ uniforms: U,
   vertexShader: `varying vec3 vP; varying vec3 vN; varying vec3 vV; void main(){ vP = position/${R_SUN.toFixed(3)}; vec4 mv = modelViewMatrix*vec4(position,1.); vN = normalize(normalMatrix*normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`,
   fragmentShader: `uniform float uTime; varying vec3 vP; varying vec3 vN; varying vec3 vV; ${NOISE}
@@ -116,7 +116,7 @@ const sunMesh = new T.Mesh(new T.SphereGeometry(R_SUN, 160, 120), new T.ShaderMa
         vec3 g1 = cell(p*90. + vec3(uTime*0.05)); float gr = smoothstep(0.0, 0.28, g1.y - g1.x);
         float fil = fbm(p*11. + vec3(0., uTime*0.06, 0.)), fil2 = fbm(p*28. - vec3(uTime*0.05));
         float e = (0.62 + 0.38*gr)*(0.78 + 0.45*smoothstep(-0.2, 0.5, fil))*(0.85 + 0.3*fil2);
-        vec3 c = mix(vec3(1.,.62,.2), vec3(1.,.97,.86), smoothstep(0.55, 1.05, e*pow(mu, 0.3)));
+        vec3 c = mix(vec3(1.,.62,.2), vec3(1.,.97,.86), smoothstep(0.3, 0.85, e*pow(mu, 0.3)));
         col = c*e*(0.55 + 0.75*pow(mu, 0.4))*1.55; }` : ''} gl_FragColor = vec4(col*${R1 ? '1.0' : DISC ? '1.0' : '0.8'}, 1.); }` }));
 sunMesh.material.customProgramCacheKey = () => 'sun'; scene.add(sunMesh);
 const corona = sprite(R_SUN * 9, 'corona', `uniform float uA; uniform float uTime; varying vec2 vUv; ${NOISE}
@@ -131,6 +131,7 @@ const corona = sprite(R_SUN * 9, 'corona', `uniform float uA; uniform float uTim
 const halo = sprite(1, 'halo', `uniform float uA; varying vec2 vUv; void main(){ float r = length(vUv);
   vec3 c = vec3(1.,.66,.3)*exp(-r*7.)*0.9 + vec3(1.,.5,.18)*exp(-r*3.)*0.3 + vec3(.9,.4,.2)*exp(-r*1.3)*0.07;
   gl_FragColor = vec4(c*(1.-smoothstep(.85,1.,r))*uA, 1.); }`);
+if (R1) [sunMesh, corona, halo].forEach(o => { o.position.set(1.15, 1.9, 0.25); });   // the ref's Sun sits higher on the disc than its centre
 
 // ================= PLANETS =================
 // a (orbit radius), R (radius), tilt (deg), spin (rad per video second), start angle th0 per clip (deg, counter-clockwise from +x seen from above)
@@ -213,7 +214,7 @@ function planetMat(key, map, { nrm = null, rim = [0, 0, 0], rimPow = 3, limbK = 
       void main(){ vec3 n = normalize(vNw);
         ${nrm ? `vec3 no = texture2D(uNrm, vUv).xyz*2.-1.; vec3 nObj = vec3(no.x, no.z, -no.y); n = normalize(mat3(vM0, vM1, vM2)*nObj);` : ''}
         vec3 L = normalize(uSunPos - vPw), V = normalize(cameraPosition - vPw); float l = dot(n, L), mu = max(dot(normalize(vNw), V), 0.);
-        vec3 alb = texture2D(uMap, vUv).rgb;${R1 ? ' alb = pow(alb, vec3(1.3)); alb = mix(vec3(dot(alb, vec3(.3,.55,.15))), alb, 1.5)*1.3;' : ''}
+        vec3 alb = texture2D(uMap, vUv).rgb;${R1 ? ' alb = pow(alb, vec3(1.3)); alb = mix(vec3(dot(alb, vec3(.3,.55,.15))), alb, 1.5)*1.3;' + (key === 'venus' ? ' alb *= vec3(1.1,.78,.5);' : '') + (key === 'saturn' ? ' alb *= vec3(1.,.8,.64); alb = mix(vec3(dot(alb, vec3(.33))), alb, 0.7);' : '') : ''}
         float lit = max(l, 0.); ${limbK > 0 ? `lit *= pow(max(dot(normalize(vNw), L), 0.), ${limbK.toFixed(2)}); lit = mix(lit, max(l,0.), 0.4);` : ''}
         vec3 col = alb*(${AMB.toFixed(3)} + ${gain.toFixed(2)}*lit);
         ${ringShadow ? `{ vec3 p = vPw - uCtr; float dn = dot(L, uRingN); if (abs(dn) > 1e-4) { float tt = -dot(p, uRingN)/dn; if (tt > 0.) { float r = length(p + L*tt)/uRad;
@@ -253,7 +254,7 @@ const atmoMat = (key, rgb, k) => { const m = new T.ShaderMaterial({ uniforms: U,
     gl_FragColor = vec4(vec3(${rgb.join(',')})*pow(rim, 5.)*${k.toFixed(2)}*side, 1.); }` }); m.customProgramCacheKey = () => key; return m; };
 const bodies = PL.map((p, i) => {
   const g = new T.Group(), tilt = new T.Group(), spin = new T.Group(); g.add(tilt); tilt.add(spin); scene.add(g);
-  tilt.rotation.z = p.tilt * RAD; if (R1 && p.n === 'saturn') { tilt.rotation.z = 0.05; tilt.rotation.x = 0.1; }
+  tilt.rotation.z = p.tilt * RAD; if (R1 && p.n === 'saturn') { tilt.rotation.z = 0.05; tilt.rotation.x = 0.2; }
   spin.add(new T.Mesh(new T.SphereGeometry(p.R, i >= 4 || i === 2 ? 200 : 128, i >= 4 || i === 2 ? 150 : 96), mats[i]));
   return { g, tilt, spin };
 });
@@ -312,7 +313,7 @@ if (R1) { const NS = 24000, pos = [], at = [], seg = [];
       float w = ${(19 * RAD / DUR).toFixed(6)}*pow(max(r, 6.)/12., -1.5); float th = position.y + w*uTime*2.2 - aS.z*aS.x/r;
       vec3 P = vec3(r*cos(th), position.z, -r*sin(th)); vE = aS.z; float I = 1.0/(1. + pow(r/14., 2.1));
       vB = aS.y*(0.25 + 1.6*I); gl_Position = projectionMatrix*viewMatrix*vec4(P, 1.); }`,
-    fragmentShader: `varying float vB; varying float vE; void main(){ gl_FragColor = vec4(vec3(1.,.9,.76)*vB*(1. - vE)*0.13, 1.); }` });
+    fragmentShader: `varying float vB; varying float vE; void main(){ gl_FragColor = vec4(vec3(1.,.9,.76)*vB*(1. - vE)*0.06, 1.); }` });
   m.customProgramCacheKey = () => 'streaks'; const ls = new T.LineSegments(g, m); ls.frustumCulled = false; ls.renderOrder = 4; scene.add(ls); }
 const astBelt = CLIP === 'B' ? belt(9000, 12.2, 14.6, 0.12, 'ast', [0.9, 0.82, 0.7], 2.4) : null;
 const kuiper = CLIP === 'B' ? belt(7000, 34, 44, 0.5, 'kuiper', [0.6, 0.72, 0.9], 2.2) : null;
@@ -333,14 +334,14 @@ if (DISC) {
         float dens = 0.42 + 0.75*st + 0.18*fine + 0.35*coarse;
         ${R1 ? `float arm = pow(0.5 + 0.5*sin(3.*(ang + 2.3*log(r)) - uTime*0.12 + 2.*fbm(vec3(cs*2., r*0.2))), 2.); dens = dens*0.7 + 0.75*arm*(0.6 + 0.6*st) - 0.18*fine; dens = mix(0.75 + 0.25*coarse, dens, smoothstep(0.04, 0.32, 1.0/(1. + pow(r/14., 2.1))));` : ''}
         ${R1 ? `// R1: soft painterly wisps like the ref (broad swirls, domain-warped, no hard concentric lines), pink-beige tint variation
-        float sw2 = ang + 1.15*log(r) - uTime*0.7/max(r, 1.); vec3 q = vec3(r*0.5, cos(sw2)*1.4, sin(sw2)*1.4); float wq = fbm(q + 2.);
-        float wisp = fbm(vec3(r*1.25 + 1.6*wq, cos(sw2)*2.3, sin(sw2)*2.3)), soft = fbm(vec3(r*0.6, cos(sw2)*3.5, sin(sw2)*3.5) + 5.);
+        float sw2 = ang + 2.0*log(r) - uTime*0.7/max(r, 1.); vec3 q = vec3(r*0.5, cos(sw2)*1.4, sin(sw2)*1.4); float wq = fbm(q + 2.);
+        float wisp = fbm(vec3(r*0.55 + 1.8*wq, cos(sw2)*2.6, sin(sw2)*2.6)), soft = fbm(vec3(r*0.6, cos(sw2)*3.5, sin(sw2)*3.5) + 5.);
         float arm2 = 0.5 + 0.5*sin(2.*(ang + 1.9*log(r)) + 3.2*wq - uTime*0.09);
         dens = 0.4 + 0.65*wisp + 0.3*soft + 0.55*(arm2 - 0.4)*smoothstep(30., 6., r);
         float bright = smoothstep(0.04, 0.32, 1.0/(1. + pow(r/14., 2.1))); dens = mix(0.62 + 0.3*coarse + 0.15*soft, dens, bright);` : ''}
         ${PL.map(p => `dens *= 1. - ${R1 ? '0.1' : '0.42'}*exp(-pow((r - ${p.a.toFixed(2)})/${(0.18 + 0.05 * p.R).toFixed(3)}, 2.));`).join(' ')}
         dens *= smoothstep(${(R_SUN * 0.95).toFixed(2)}, ${(R_SUN * 1.6).toFixed(2)}, r);
-        float edge = 1. - smoothstep(${R1 ? '34., 58.' : '30., 44.'}, r + ${R1 ? '8.' : '4.'}*coarse);
+        float edge = 1. - smoothstep(${R1 ? '42., 68.' : '30., 44.'}, r + ${R1 ? '8.' : '4.'}*coarse);
         ${R1 ? 'edge *= 1. - smoothstep(80., 118., length(vPw - cameraPosition)) * 0.85;' : ''}
         // light from the Sun: hot and close, falling off outward; the far edge cools to dusty blue-grey
         float I = ${R1 ? '1.25' : '1.0'}/(1. + pow(r/${R1 ? '14.' : '5.2'}, ${R1 ? '2.1' : '1.7'}));
@@ -363,7 +364,7 @@ if (DISC) {
         // where the dust lies across the Sun's face, thin it so the Sun stays whole (as in the ref)
         vec3 vr = normalize(vPw - cameraPosition), vs = normalize(-cameraPosition); float sa = ${R_SUN.toFixed(2)}/length(cameraPosition);
         a *= mix(0.25, 1., smoothstep(sa*0.98, sa*1.25, acos(clamp(dot(vr, vs), -1., 1.))));
-        col *= clamp(dens,0.15,1.4); ${R1 ? 'col = col*1.3/(1. + 0.7*col); col = mix(col, vec3(dot(col, vec3(.33))), 0.3)*vec3(.86,.8,.78);' : ''}
+        col *= clamp(dens,0.15,1.4); ${R1 ? 'col = col*1.3/(1. + 0.7*col); col = mix(col, vec3(dot(col, vec3(.33))), 0.3)*vec3(.86,.8,.78); col *= mix(vec3(.55,.66,.85), vec3(1.), smoothstep(0.02, 0.25, I));' : ''}
         gl_FragColor = vec4(col, a); }`.replace('R_SUN_', R_SUN.toFixed(2)) });
   discMat.customProgramCacheKey = () => 'disc';
   const disc = new T.Mesh(new T.CircleGeometry(R1 ? 70 : 48, 256), discMat); disc.rotation.x = -Math.PI / 2; disc.renderOrder = 1; scene.add(disc);
@@ -378,14 +379,14 @@ if (DISC) {
   const geo = new T.IcosahedronGeometry(1, 2); { const pa = geo.attributes.position; for (let k = 0; k < pa.count; k++) { const v = V3().fromBufferAttribute(pa, k); const f = 0.75 + 0.35 * Math.sin(v.x * 3.1 + 1) * Math.cos(v.y * 2.7) + 0.15 * Math.sin(v.z * 7.); v.multiplyScalar(f); pa.setXYZ(k, v.x, v.y * 0.8, v.z); } geo.computeVertexNormals(); }
   const rockMat = new T.ShaderMaterial({ uniforms: U, vertexShader: `varying vec3 vNw; varying vec3 vPw; void main(){ vec4 w = modelMatrix*instanceMatrix*vec4(position,1.); vPw = w.xyz; vNw = normalize(mat3(modelMatrix*instanceMatrix)*normal); gl_Position = projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `uniform vec3 uSunPos; varying vec3 vNw; varying vec3 vPw; void main(){ vec3 L = normalize(uSunPos - vPw); float r = length(vPw.xz); float I = 0.9/(1. + pow(r/7., 1.4));
-      float l = max(dot(normalize(vNw), L), 0.); gl_FragColor = vec4(vec3(.62,.52,.42)*(0.04 + l*I)*${R1 ? '0.55' : '1.'}, 1.); }` });
+      float l = max(dot(normalize(vNw), L), 0.); ${R1 ? 'vec3 rc = vec3(.6,.5,.42)*(0.06 + 1.1*l*(0.35 + I)) + vec3(1.,.9,.75)*pow(l, 6.)*0.25; gl_FragColor = vec4(rc, 1.);' : 'gl_FragColor = vec4(vec3(.62,.52,.42)*(0.04 + l*I), 1.);'} }` });
   rockMat.customProgramCacheKey = () => 'rock';
   const N = 1800, rocks = new T.InstancedMesh(geo, rockMat, N), m4 = new T.Matrix4(), q = new T.Quaternion();
   if (R1) { rocks.count = 0;
-    const rb = (PL[3].a + PL[4].a) / 2, bands = [...PL.filter(p => p.n !== 'mercury').map(p => ({ r: p.a, w: 0.55, n: 520 })), { r: rb, w: 2.4, n: 3200 }, { r: 26, w: 22, n: 1800 }, { r: 41, w: 6, n: 500, front: 1 }];
+    const rb = (PL[3].a + PL[4].a) / 2, bands = [...PL.filter(p => p.n !== 'mercury').map(p => ({ r: p.a, w: 0.55, n: 520 })), { r: rb, w: 2.4, n: 3200 }, { r: 26, w: 22, n: 2600 }, { r: 44, w: 9, n: 130, front: 1 }];
     for (const bd of bands) { const im = new T.InstancedMesh(geo, rockMat, bd.n);
       for (let k = 0; k < bd.n; k++) { const r = bd.r + (bd.w > 5 ? (rnd() * 2 - 1) * bd.w : gauss() * bd.w * 0.6), th = bd.front ? (-115 + 75 * rnd()) * RAD : rnd() * 2 * Math.PI;
-        const s = bd.front ? 0.05 + 0.13 * Math.pow(rnd(), 2) : 0.012 + 0.05 * Math.pow(rnd(), 3.5);
+        const s = bd.front ? 0.04 + 0.11 * Math.pow(rnd(), 2.5) : (bd.w > 5 ? 0.03 + 0.1 * Math.pow(rnd(), 3) : 0.02 + 0.07 * Math.pow(rnd(), 3));
         q.setFromEuler(new T.Euler(rnd() * 6, rnd() * 6, rnd() * 6)); m4.compose(V3(r * Math.cos(th), s * 0.7 + 0.02, -r * Math.sin(th)), q, V3(s, s * (0.6 + 0.4 * rnd()), s * (0.7 + 0.5 * rnd()))); im.setMatrixAt(k, m4); }
       im.frustumCulled = false; im.userData.w = 19 * RAD / DUR * Math.pow(Math.max(bd.r, 6) / 12, -1.5) * (bd.front ? 0 : 1); scene.add(im); debris.push(im); } } else
   for (let k = 0; k < N; k++) { const near = k >= 1600, r = near ? 15 + 8 * rnd() : 9 + 33 * Math.pow(rnd(), 0.8), th = near ? (-95 + 30 * rnd()) * RAD : (rnd() * 2 - 1) * Math.PI, s = near ? 0.018 + 0.05 * Math.pow(rnd(), 2) : 0.012 + 0.07 * Math.pow(rnd(), 3.2);
@@ -422,7 +423,7 @@ window.renderAt = function (t, frame = Math.round(t * 30)) {
   t = clamp(t, 0, DUR - 1e-6); U.uTime.value = t;
   const c = camAt(t); cam.position.copy(c.pos); cam.lookAt(c.look); cam.updateMatrixWorld();
   skyRoot.position.copy(cam.position);
-  skyMat.uniforms.uGain.value = R1 ? 0.7 : CLIP === 'A' ? 0.8 : 1.0;
+  skyMat.uniforms.uGain.value = R1 ? 0.05 : CLIP === 'A' ? 0.8 : 1.0;
   const dS = cam.position.length();
   // clip B: like the ref, the key light swings round toward the camera as we close in, so Earth arrives lit, not as a night side
   if (R1) U.uSunPos.value.set(-22, 12, 40);   // like the ref, planets read lit from the front-left (Earth on the near side would otherwise show its night side)
@@ -434,7 +435,7 @@ window.renderAt = function (t, frame = Math.round(t * 30)) {
   mats[5].uniforms.uRingN.value.set(0, 1, 0).applyQuaternion(bodies[5].tilt.getWorldQuaternion(new T.Quaternion()));
   EU.uCloudShift.value = t * 0.004;
   // Sun: glow sized to the view but kept modest so the planets stay crisp
-  halo.scale.setScalar(R1 ? R_SUN * 14 : DISC ? R_SUN * 11 : Math.max(R_SUN * 16, dS * 0.7)); halo.material.uniforms.uA.value = R1 ? 0.8 : DISC ? 0.4 : 0.32;
+  halo.scale.setScalar(R1 ? R_SUN * 9 : DISC ? R_SUN * 11 : Math.max(R_SUN * 16, dS * 0.7)); halo.material.uniforms.uA.value = R1 ? 0.5 : DISC ? 0.4 : 0.32;
   corona.material.uniforms.uA.value = R1 ? 0.75 : 1;
   orbitMats.forEach((m, i) => { m.uniforms.uPl.value.copy(bodies[i].g.position); m.uniforms.uA.value = 0.32 * (0.55 + 0.45 * smooth(15, 60, dS)); });
   if (discMat) discMat.uniforms.uPl.value.forEach((v, i) => v.set(...bodies[i].g.position.toArray(), PL[i].R));
