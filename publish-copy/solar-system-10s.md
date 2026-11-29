@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | Drift v6 29 Nov 2026 (matched to ref 1: near-black sky, ref-sized Sun, spiral wisps, lit rocks, planets at the ref's measured spots), awaiting Teja's review |
-| Upload file | `final-reels/solar-system-10s/solar-drift-v6.mp4` (silent copy: `solar-drift-v6_silent.mp4`) |
+| Status | Drift v7 29 Nov 2026 (v6 look + tighter textured Sun, rock rings orbiting each planet path, push-in toward the planets, planets 1.3x), awaiting Teja's review |
+| Upload file | `final-reels/solar-system-10s/solar-drift-v7.mp4` (silent copy: `solar-drift-v7_silent.mp4`) |
 | Length | 10 s each |
 | Voice | None. SFX only, no music (add trending audio in-app) |
 | Source | `tools/solar-10s/` on branch `claude/project-thread-f1bc97` (assets from `tools/school-lie/`) |
