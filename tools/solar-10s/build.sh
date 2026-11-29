@@ -2,7 +2,7 @@
 # output/<clip>/frames + output/<clip>/sound.wav -> share encode (-14 LUFS, 2-pass loudnorm) and a silent copy
 #   sh build.sh A v1   |   sh build.sh B v1
 set -e
-C=${1:-B}; V=${2:-v1}; N=$([ "$C" = A ] && echo solar-drift || echo solar-push-in)
+C=${1:-B}; V=${2:-v1}; N=$(case $C in A) echo solar-drift;; R1) echo solar-drift;; *) echo solar-push-in;; esac)
 cd "$(dirname "$0")"; python3 mix.py "$C"; cd output/$C
 M=$(ffmpeg -hide_banner -i sound.wav -af loudnorm=I=-14:TP=-2:LRA=11:print_format=json -f null - 2>&1 | sed -n '/^{/,/^}/p')
 g() { echo "$M" | grep "\"$1\"" | sed 's/.*: "\(.*\)".*/\1/'; }
