@@ -181,9 +181,10 @@ const R1_PX = [ // [x0, y0, x10, y10, diameter px]; slots follow PL. Mercury = t
   [399, 609, 386, 599, 41], [521, 616, 502, 604, 35], [614, 616, 580, 603, 17], [692, 622, 652, 607, 15]];
 // near-side planets (Mercury, Earth) are cut exactly from the ref's ray; the row behind the Sun keeps a fixed orbit radius and takes its angle
 // from the ref's x on the far side (so it slides left while the near side slides right: one counter-clockwise orbit, like the ref)
+const R1_SCALE = 1.3;   // Teja 29 Nov: planets a bit bigger than the ref
 const R1_A = [0, 9.5, 0, 12.5, 17, 21.5, 25.5, 29.5];
 if (R1) { const tanH = Math.tan(cam.fov / 2 * RAD) * 9 / 16;
-  const camT = t => { const c = camAt(t), cm = new T.PerspectiveCamera(cam.fov, 9 / 16, 0.03, 1e4); cm.position.copy(c.pos); cm.lookAt(c.look); cm.updateMatrixWorld(); return cm; };
+  const camT = t => { const c = camAt(t, true), cm = new T.PerspectiveCamera(cam.fov, 9 / 16, 0.03, 1e4); cm.position.copy(c.pos); cm.lookAt(c.look); cm.updateMatrixWorld(); return cm; };
   const depthOf = (cm, P) => P.clone().sub(cm.position).dot(cm.getWorldDirection(V3()));
   const near = (cm, x, y, dpx) => { const dir = V3(x / 360 - 1, 1 - y / 640, 0.5).unproject(cm).sub(cm.position).normalize(); let R = 0.3, P;
     for (let k = 0; k < 4; k++) { const h = R * 1.02 + 0.03; P = cm.position.clone().addScaledVector(dir, (h - cm.position.y) / dir.y); R = depthOf(cm, P) * (dpx / 720) * tanH; } return { P, R }; };
@@ -196,7 +197,7 @@ if (R1) { const tanH = Math.tan(cam.fov / 2 * RAD) * 9 / 16;
     if (p.t1 - p.t0 > Math.PI) p.t1 -= 2 * Math.PI; if (p.t0 - p.t1 > Math.PI) p.t1 += 2 * Math.PI;
     // v6: end positions are the ref's own (measured), so every planet travels exactly as far as in the ref
     p.spin = { jupiter: 1.3, saturn: 1.15, uranus: -0.9, neptune: 0.9, earth: 0.9, mars: 0.85, venus: -0.4, mercury: 0.3 }[p.n];
-    p.a = (p.r0 + p.r1) / 2; console.warn('R1', p.n, 'r', p.r0.toFixed(2), p.r1.toFixed(2), 'th', (p.t0 / RAD).toFixed(1), 'dTh', ((p.t1 - p.t0) / RAD).toFixed(2), 'R', p.R.toFixed(3)); }); }
+    p.R *= R1_SCALE; p.a = (p.r0 + p.r1) / 2; console.warn('R1', p.n, 'r', p.r0.toFixed(2), p.r1.toFixed(2), 'th', (p.t0 / RAD).toFixed(1), 'dTh', ((p.t1 - p.t0) / RAD).toFixed(2), 'R', p.R.toFixed(3)); }); }
 const TX = {};
 for (const n of ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'moon', 'earth_day', 'earth_night', 'earth_clouds', 'earth_water']) TX[n] = await tex(A + n + '.jpg');
 TX.mercury_n = await tex(A + 'mercury_normal.png'); TX.moon_n = await tex(A + 'moon_normal.png'); TX.rings = await tex(A + 'saturn_rings.png');
@@ -397,8 +398,15 @@ if (DISC) {
 // ================= CAMERA =================
 // A: camera low over the disc, Sun just off the left edge, the planets in a receding row; constant slow push-in with a slight rightward drift
 // B: one continuous push-in from 3/4 top-down toward the Sun (zoom rate constant, so it never waits), Earth rising to fill the bottom
-function camAt(t) {
+const PUSH = { d: Number(params.get('pd') || 25), yaw: Number(params.get('py') || 13), pitch: Number(params.get('pp') || -7.6), dx: Number(params.get('px') || -1), dy: Number(params.get('pdy') || -2.6) };
+function camAt(t, solve = false) {
   const s = t / DUR;
+  if (R1 && !solve) {   // v7 (Teja 29 Nov): one continuous push-in toward the planet row instead of the ref's still camera
+    const e = 1 - Math.pow(1 - s, 1.5), pos0 = V3(0, 69.2 * Math.sin(8.5 * RAD), 69.2 * Math.cos(8.5 * RAD));
+    const yaw = mix(12.0, PUSH.yaw, e) * RAD, pitch = mix(-8.3, PUSH.pitch, e) * RAD, fwd = V3(Math.sin(12 * RAD) * Math.cos(8.4 * RAD), -Math.sin(8.4 * RAD), -Math.cos(12 * RAD) * Math.cos(8.4 * RAD));
+    const pos = pos0.clone().addScaledVector(fwd, PUSH.d * e).add(V3(PUSH.dx * e, PUSH.dy * e, 0));
+    return { pos, look: pos.clone().add(V3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch))) };
+  }
   if (R1) {   // static camera 14 deg above the disc, Sun on the left edge; over the 10 s a slight pan right and tilt down (measured off the ref)
     const pos = V3(0, 69.2 * Math.sin(8.5 * RAD), 69.2 * Math.cos(8.5 * RAD));
     const yaw = mix(12.0, 12.3, s) * RAD, pitch = mix(-8.3, -8.5, s) * RAD;
