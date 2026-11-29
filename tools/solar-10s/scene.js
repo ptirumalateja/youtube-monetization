@@ -113,11 +113,11 @@ const sunMesh = new T.Mesh(new T.SphereGeometry(R_SUN, 160, 120), new T.ShaderMa
       vec3 col = mix(warm, hot, 0.3 + 0.7*gran*(0.75 + 0.25*sup)) * mix(vec3(1.), deep/warm, pow(1.-mu, 2.));
       col *= limb; col *= 1. - 0.5*pen; col = mix(col, vec3(.3,.1,.03), 0.8*spot);
       ${R1 ? `{ // white-hot photosphere like the ref: fine boiling granules, bright plasma filaments, the limb turning orange; no big dark spots
-        vec3 g1 = cell(p*90. + vec3(uTime*0.05)); float gr = smoothstep(0.0, 0.28, g1.y - g1.x);
+        vec3 g1 = cell(p*48. + vec3(uTime*0.05)); float gr = smoothstep(0.0, 0.4, g1.y - g1.x);
         float fil = fbm(p*11. + vec3(0., uTime*0.06, 0.)), fil2 = fbm(p*28. - vec3(uTime*0.05));
-        float e = (0.62 + 0.38*gr)*(0.78 + 0.45*smoothstep(-0.2, 0.5, fil))*(0.85 + 0.3*fil2);
-        vec3 c = mix(vec3(1.,.62,.2), vec3(1.,.97,.86), smoothstep(0.3, 0.85, e*pow(mu, 0.3)));
-        col = c*e*(0.55 + 0.75*pow(mu, 0.4))*1.55; }` : ''} gl_FragColor = vec4(col*${R1 ? '1.0' : DISC ? '1.0' : '0.8'}, 1.); }` }));
+        float e = (0.5 + 0.5*gr)*(0.7 + 0.5*smoothstep(-0.2, 0.5, fil))*(0.82 + 0.36*fil2);
+        vec3 c = mix(vec3(1.,.5,.12), vec3(1.,.96,.84), smoothstep(0.18, 0.7, e*pow(mu, 0.35)));
+        col = c*e*(0.6 + 0.8*pow(mu, 0.5))*1.45; }` : ''} gl_FragColor = vec4(col*${R1 ? '1.0' : DISC ? '1.0' : '0.8'}, 1.); }` }));
 sunMesh.material.customProgramCacheKey = () => 'sun'; scene.add(sunMesh);
 const corona = sprite(R_SUN * 9, 'corona', `uniform float uA; uniform float uTime; varying vec2 vUv; ${NOISE}
   void main(){ float r = length(vUv)*4.5; float ang = atan(vUv.y, vUv.x); if (r < 0.99) discard;
@@ -379,11 +379,11 @@ if (DISC) {
   const geo = new T.IcosahedronGeometry(1, 2); { const pa = geo.attributes.position; for (let k = 0; k < pa.count; k++) { const v = V3().fromBufferAttribute(pa, k); const f = 0.75 + 0.35 * Math.sin(v.x * 3.1 + 1) * Math.cos(v.y * 2.7) + 0.15 * Math.sin(v.z * 7.); v.multiplyScalar(f); pa.setXYZ(k, v.x, v.y * 0.8, v.z); } geo.computeVertexNormals(); }
   const rockMat = new T.ShaderMaterial({ uniforms: U, vertexShader: `varying vec3 vNw; varying vec3 vPw; void main(){ vec4 w = modelMatrix*instanceMatrix*vec4(position,1.); vPw = w.xyz; vNw = normalize(mat3(modelMatrix*instanceMatrix)*normal); gl_Position = projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `uniform vec3 uSunPos; varying vec3 vNw; varying vec3 vPw; void main(){ vec3 L = normalize(uSunPos - vPw); float r = length(vPw.xz); float I = 0.9/(1. + pow(r/7., 1.4));
-      float l = max(dot(normalize(vNw), L), 0.); ${R1 ? 'vec3 rc = vec3(.6,.5,.42)*(0.06 + 1.1*l*(0.35 + I)) + vec3(1.,.9,.75)*pow(l, 6.)*0.25; gl_FragColor = vec4(rc, 1.);' : 'gl_FragColor = vec4(vec3(.62,.52,.42)*(0.04 + l*I), 1.);'} }` });
+      float l = max(dot(normalize(vNw), L), 0.); ${R1 ? 'vec3 rc = vec3(.52,.43,.36)*(0.05 + 0.95*l*(0.35 + 0.45*I)) + vec3(1.,.9,.75)*pow(l, 6.)*0.25; gl_FragColor = vec4(rc, 1.);' : 'gl_FragColor = vec4(vec3(.62,.52,.42)*(0.04 + l*I), 1.);'} }` });
   rockMat.customProgramCacheKey = () => 'rock';
   const N = 1800, rocks = new T.InstancedMesh(geo, rockMat, N), m4 = new T.Matrix4(), q = new T.Quaternion();
   if (R1) { rocks.count = 0;
-    const rb = (PL[3].a + PL[4].a) / 2, bands = [...PL.filter(p => p.n !== 'mercury').map(p => ({ r: p.a, w: 0.55, n: 520 })), { r: rb, w: 2.4, n: 3200 }, { r: 26, w: 22, n: 2600 }, { r: 44, w: 9, n: 130, front: 1 }];
+    const rb = (PL[3].a + PL[4].a) / 2, bands = [...PL.filter(p => p.n !== 'mercury').map(p => ({ r: p.a, w: 0.3, n: 900 })), { r: rb, w: 2.4, n: 3200 }, { r: 26, w: 22, n: 1500 }, { r: 44, w: 9, n: 130, front: 1 }];
     for (const bd of bands) { const im = new T.InstancedMesh(geo, rockMat, bd.n);
       for (let k = 0; k < bd.n; k++) { const r = bd.r + (bd.w > 5 ? (rnd() * 2 - 1) * bd.w : gauss() * bd.w * 0.6), th = bd.front ? (-115 + 75 * rnd()) * RAD : rnd() * 2 * Math.PI;
         const s = bd.front ? 0.04 + 0.11 * Math.pow(rnd(), 2.5) : (bd.w > 5 ? 0.03 + 0.1 * Math.pow(rnd(), 3) : 0.02 + 0.07 * Math.pow(rnd(), 3));
@@ -435,15 +435,15 @@ window.renderAt = function (t, frame = Math.round(t * 30)) {
   mats[5].uniforms.uRingN.value.set(0, 1, 0).applyQuaternion(bodies[5].tilt.getWorldQuaternion(new T.Quaternion()));
   EU.uCloudShift.value = t * 0.004;
   // Sun: glow sized to the view but kept modest so the planets stay crisp
-  halo.scale.setScalar(R1 ? R_SUN * 9 : DISC ? R_SUN * 11 : Math.max(R_SUN * 16, dS * 0.7)); halo.material.uniforms.uA.value = R1 ? 0.5 : DISC ? 0.4 : 0.32;
-  corona.material.uniforms.uA.value = R1 ? 0.75 : 1;
+  halo.scale.setScalar(R1 ? R_SUN * 6 : DISC ? R_SUN * 11 : Math.max(R_SUN * 16, dS * 0.7)); halo.material.uniforms.uA.value = R1 ? 0.38 : DISC ? 0.4 : 0.32;
+  corona.material.uniforms.uA.value = R1 ? 0.85 : 1;
   orbitMats.forEach((m, i) => { m.uniforms.uPl.value.copy(bodies[i].g.position); m.uniforms.uA.value = 0.32 * (0.55 + 0.45 * smooth(15, 60, dS)); });
   if (discMat) discMat.uniforms.uPl.value.forEach((v, i) => v.set(...bodies[i].g.position.toArray(), PL[i].R));
   renderer.setClearColor('#03060e', 1); renderer.clear(); renderer.render(scene, cam);
   // finishing: bloom (two blurred additive passes), light grain, no dark vignette (FB reads dark edges as borders)
   ctx.save(); ctx.imageSmoothingQuality = 'high'; ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(film, 0, 0, 1080, 1920);
-  ctx.globalCompositeOperation = 'lighter'; ctx.filter = 'blur(8px) brightness(0.8)'; ctx.globalAlpha = 0.35; ctx.drawImage(film, 0, 0, 1080, 1920);
-  ctx.filter = 'blur(40px)'; ctx.globalAlpha = 0.3; ctx.drawImage(film, 0, 0, 1080, 1920); ctx.restore();
+  ctx.globalCompositeOperation = 'lighter'; ctx.filter = 'blur(8px) brightness(0.8)'; ctx.globalAlpha = R1 ? 0.25 : 0.35; ctx.drawImage(film, 0, 0, 1080, 1920);
+  ctx.filter = 'blur(40px)'; ctx.globalAlpha = R1 ? 0.14 : 0.3; ctx.drawImage(film, 0, 0, 1080, 1920); ctx.restore();
   ctx.save(); ctx.globalAlpha = 0.035; ctx.globalCompositeOperation = 'overlay'; ctx.drawImage(grain[frame % 4], 0, 0, 1080, 1920); ctx.restore();
 };
 window.captureFrame = (t, frame) => { window.renderAt(t, frame); return out.toDataURL('image/jpeg', 0.94).split(',')[1]; };
