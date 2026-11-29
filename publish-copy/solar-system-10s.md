@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | v1 28 Nov 2026, awaiting Teja's review |
-| Upload files | `final-reels/solar-system-10s/solar-push-in-v1.mp4` and `solar-drift-v1.mp4` (silent copies: `*_silent.mp4`) |
+| Status | Drift v2 29 Nov 2026 (exact replica of ref 1), awaiting Teja's review; v1 Push-in/Drift rejected |
+| Upload file | `final-reels/solar-system-10s/solar-drift-v2.mp4` (silent copy: `solar-drift-v2_silent.mp4`) |
 | Length | 10 s each |
 | Voice | None. SFX only, no music (add trending audio in-app) |
 | Source | `tools/solar-10s/` on branch `claude/project-thread-f1bc97` (assets from `tools/school-lie/`) |
