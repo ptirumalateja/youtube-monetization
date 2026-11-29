@@ -10,24 +10,21 @@
 
 Two single-shot clips, each copying one of Teja's ref reels' camera moves: **Push-in** (3/4 top-down over the whole system with the Milky Way behind, one continuous push toward the Sun until Earth fills the bottom of the frame) and **Drift** (low grazing shot across a glowing dust disc, the Sun cut by the left edge, the planets in a receding row, a slow constant push).
 
-## Publish copy (same for Instagram, Facebook and YouTube Shorts)
+## Publish copy (same for Instagram, Facebook and YouTube Shorts; minimal, Teja 30 Nov)
 
-**Title (YouTube)**: Zoom Out Far Enough and Every Problem Looks Small
+**Title (YouTube)**: Our Solar System Like You've Never Seen It
 
 **Caption**
-Light from the Sun takes about 8 minutes to reach Earth and more than 4 hours to reach Neptune.
-Everything you have ever known happened on the small blue dot near the bottom of this frame.
-The Sun holds 99.8% of all the mass in the solar system, and Earth is one of eight worlds going round it.
+Eight worlds, one star, all moving at once.
+Earth covers about 300 km around the Sun in these 10 seconds.
 
-What problem looks smaller to you after watching this? 👇
-
-(Computer-generated visualisation. Sizes enlarged and distances compressed so every planet fits in one frame.)
+Which planet would you visit first? 👇
 
 **Pinned comment**
-Earth moves about 30 km every second around the Sun, so it travelled roughly 300 km while you watched this clip. Which planet would you visit first?
+Light from the Sun takes about 8 minutes to reach us and over 4 hours to reach Neptune.
 
 **Hashtags**
-#solarsystem #space #earth #universe #milkyway #astronomy #planets #cosmos #spacefacts #perspective
+#solarsystem #space #planets #universe #astronomy
 
 ## Facts behind it
 - Sunlight to Earth about 8 min 20 s (1 AU); to Neptune about 4 h 10 min (30 AU).
