@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | Drift v3 29 Nov 2026 (ref 1 replica: hot Sun, orbiting debris rings, visible revolve + spin), awaiting Teja's review; v1 Push-in/Drift rejected |
-| Upload file | `final-reels/solar-system-10s/solar-drift-v3.mp4` (silent copy: `solar-drift-v3_silent.mp4`) |
+| Status | Drift v4 29 Nov 2026 (v3 + soft moving particle trails along every orbit, 2x supersampled), awaiting Teja's review; v1 Push-in/Drift rejected; Teja chose our 3D build over AI generation |
+| Upload file | `final-reels/solar-system-10s/solar-drift-v4.mp4` (silent copy: `solar-drift-v4_silent.mp4`) |
 | Length | 10 s each |
 | Voice | None. SFX only, no music (add trending audio in-app) |
 | Source | `tools/solar-10s/` on branch `claude/project-thread-f1bc97` (assets from `tools/school-lie/`) |
