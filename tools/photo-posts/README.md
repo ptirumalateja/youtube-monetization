@@ -18,3 +18,7 @@
 # Pencil vs Pen (25 Nov 2026)
 
 - `pencil_vs_pen.py OUT.png`: notebook page; pencil words rubbed out (eraser strokes, smudge, crumbs), the last line in ballpoint circled in red. Caveat handwriting (`fonts/`, OFL).
+
+# Look at His Shadow (29 Nov 2026)
+
+- `bully_shadow.py OUT.png`: notebook sketch; the bully's shadow is the curled-up kid (same stick drawing, thick, pencil-shaded).
