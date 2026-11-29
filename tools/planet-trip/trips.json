@@ -1,0 +1,17 @@
+{
+ "_comment": "Straight-line trip from Earth at each planet's closest approach, at New Horizons' launch speed (58,536 km/h). Times in hours. Video timeline in seconds.",
+ "speed_kmh": 58536,
+ "rows": [
+  {"n": "moon",    "label": "Moon",    "km": 384400,     "hours": 6.6},
+  {"n": "venus",   "label": "Venus",   "km": 38.2e6,     "hours": 652.6},
+  {"n": "mars",    "label": "Mars",    "km": 54.6e6,     "hours": 932.8},
+  {"n": "mercury", "label": "Mercury", "km": 77.3e6,     "hours": 1320.6},
+  {"n": "jupiter", "label": "Jupiter", "km": 588e6,      "hours": 10045.1},
+  {"n": "saturn",  "label": "Saturn",  "km": 1195e6,     "hours": 20414.8},
+  {"n": "uranus",  "label": "Uranus",  "km": 2570e6,     "hours": 43904.6},
+  {"n": "neptune", "label": "Neptune", "km": 4300e6,     "hours": 73459.1}
+ ],
+ "fps": 30, "duration": 16.5,
+ "rowsIn": [0.3, 1.5], "launch": 2.0, "end": 13.4, "card": 13.9,
+ "rowTop": 640, "rowPitch": 148, "xEarth": 120, "xPlanet": 930
+}
