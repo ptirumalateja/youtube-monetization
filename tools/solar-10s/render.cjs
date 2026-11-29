@@ -4,7 +4,7 @@ const { chromium } = require('../school-lie/node_modules/playwright-core');
 const fs = require('node:fs'), path = require('node:path'), http = require('node:http');
 const tools = path.resolve(__dirname, '..'), clip = process.env.CLIP || 'B';
 const output = path.join(__dirname, 'output', clip); fs.mkdirSync(output, { recursive: true });
-const FPS = 30, DUR = 10, total = FPS * DUR;
+const FPS = 30, DUR = clip === 'O' ? 11 : 10, total = FPS * DUR;
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2' };
 const server = http.createServer((req, res) => {
   const file = path.resolve(tools, '.' + decodeURIComponent(req.url.split('?')[0]));

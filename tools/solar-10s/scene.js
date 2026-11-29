@@ -5,8 +5,11 @@ import * as T from 'three';
 //   ?clip=B  three-quarter top-down view over the whole system with the Milky Way behind, one continuous push-in
 //            toward the Sun that brings Earth up huge in the foreground (ref "Zoom out far enough ...")
 // Stylised map: Y up, orbits in the XZ plane, Sun radius 2.2 at the origin, sizes and distances compressed.
-const params = new URLSearchParams(location.search), CLIP = params.get('clip') || 'B', R1 = CLIP === 'R1', DISC = CLIP !== 'B';
-const W = +(params.get('w') || 1080), H = Math.round(W * 16 / 9), DUR = 10;
+const params = new URLSearchParams(location.search), CLIP0 = params.get('clip') || 'B', ORB = CLIP0 === 'O', CLIP = ORB ? 'R1' : CLIP0, R1 = CLIP === 'R1', DISC = CLIP !== 'B';
+// clip O ("Orbits", 11 s): the R1 layout, but everything visibly moves: planets travel round the Sun (Kepler speeds), spin on their axes,
+// the dust and rocks stream along their orbits; the camera pushes in on a slow arc; a cinematic finish (lens streak, flare ghosts, foreground blur).
+const SPD = ORB ? 3.2 : 1;   // speed-up for the dust, streaks and debris
+const W = +(params.get('w') || 1080), H = Math.round(W * 16 / 9), DUR = ORB ? 11 : 10;
 const film = document.querySelector('#film'), out = document.querySelector('#out'), ctx = out.getContext('2d');
 const renderer = new T.WebGLRenderer({ canvas: film, antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1); renderer.setSize(W, H, false); renderer.outputColorSpace = T.SRGBColorSpace; renderer.autoClear = false;
@@ -193,8 +196,9 @@ if (R1) { const tanH = Math.tan(cam.fov / 2 * RAD) * 9 / 16;
     if (!R1_A[i]) { const s0 = near(c0, x0, y0, dpx), s1 = near(c1, x1, y1, dpx); p.R = s0.R; p.r0 = Math.hypot(s0.P.x, s0.P.z); p.r1 = Math.hypot(s1.P.x, s1.P.z); p.t0 = Math.atan2(-s0.P.z, s0.P.x); p.t1 = Math.atan2(-s1.P.z, s1.P.x); }
     else { p.r0 = p.r1 = R1_A[i]; p.t0 = far(c0, p.r0, x0); p.t1 = far(c1, p.r0, x1); const P = V3(p.r0 * Math.cos(p.t0), 0, -p.r0 * Math.sin(p.t0)); p.R = depthOf(c0, P) * (dpx / 720) * tanH; }
     if (p.t1 - p.t0 > Math.PI) p.t1 -= 2 * Math.PI; if (p.t0 - p.t1 > Math.PI) p.t1 += 2 * Math.PI;
-    p.t1 = p.t0 + 19 * RAD * Math.pow(Math.max((p.r0 + p.r1) / 2, 6) / 12, -1.5);   // revolve: Earth about 19 deg in 10 s, outer planets slower (Kepler), all counter-clockwise
-    p.spin = { jupiter: 1.3, saturn: 1.15, uranus: -0.9, neptune: 0.9, earth: 0.9, mars: 0.85, venus: -0.4, mercury: 0.3 }[p.n];
+    p.t1 = p.t0 + (ORB ? 75 : 19) * RAD * Math.pow(Math.max((p.r0 + p.r1) / 2, 6) / 12, -1.5);   // revolve: Earth about 19 deg in 10 s (O: 75 deg in 11 s), outer planets slower (Kepler), all counter-clockwise
+    if (ORB) p.r1 = p.r0;   // O: stay on a true circle while travelling round
+    p.spin = { jupiter: 1.3, saturn: 1.15, uranus: -0.9, neptune: 0.9, earth: 0.9, mars: 0.85, venus: -0.4, mercury: 0.3 }[p.n] * (ORB ? 2.5 : 1);
     p.a = (p.r0 + p.r1) / 2; console.warn('R1', p.n, 'r', p.r0.toFixed(2), p.r1.toFixed(2), 'th', (p.t0 / RAD).toFixed(1), 'dTh', ((p.t1 - p.t0) / RAD).toFixed(2), 'R', p.R.toFixed(3)); }); }
 const TX = {};
 for (const n of ['mercury', 'venus', 'mars', 'jupiter', 'saturn', 'uranus', 'neptune', 'moon', 'earth_day', 'earth_night', 'earth_clouds', 'earth_water']) TX[n] = await tex(A + n + '.jpg');
@@ -309,7 +313,7 @@ if (R1) { const NS = 24000, pos = [], at = [], seg = [];
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('aS', new T.Float32BufferAttribute(at, 3));
   const m = new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending,
     vertexShader: `uniform float uTime; attribute vec3 aS; varying float vB; varying float vE; void main(){ float r = position.x;
-      float w = ${(19 * RAD / DUR).toFixed(6)}*pow(max(r, 6.)/12., -1.5); float th = position.y + w*uTime*2.2 - aS.z*aS.x/r;
+      float w = ${(19 * RAD / DUR).toFixed(6)}*pow(max(r, 6.)/12., -1.5); float th = position.y + w*uTime*2.2*${SPD.toFixed(2)} - aS.z*aS.x/r;
       vec3 P = vec3(r*cos(th), position.z, -r*sin(th)); vE = aS.z; float I = 1.0/(1. + pow(r/14., 2.1));
       vB = aS.y*(0.25 + 1.6*I); gl_Position = projectionMatrix*viewMatrix*vec4(P, 1.); }`,
     fragmentShader: `varying float vB; varying float vE; void main(){ gl_FragColor = vec4(vec3(1.,.9,.76)*vB*(1. - vE)*0.13, 1.); }` });
@@ -327,13 +331,13 @@ if (DISC) {
     vertexShader: `varying vec3 vPw; void main(){ vec4 w = modelMatrix*vec4(position,1.); vPw = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
     fragmentShader: `uniform float uTime; uniform vec4 uPl[8]; uniform vec3 uL; varying vec3 vPw; ${NOISE}
       void main(){ vec2 p = vPw.xz; float r = length(p); float ang = atan(-p.y, p.x);
-        float sw = ang + 1.6*log(r) - uTime*${R1 ? '0.9' : '0.55'}/pow(max(r,1.), 1.); vec2 cs = vec2(cos(sw), sin(sw));
+        float sw = ang + 1.6*log(r) - uTime*${R1 ? (0.9 * SPD).toFixed(2) : '0.55'}/pow(max(r,1.), 1.); vec2 cs = vec2(cos(sw), sin(sw));
         // streaks run round the Sun (stretched in angle), lanes cleared along the planets' orbits
         float st = fbm(vec3(r*2.4, cs*1.8)), fine = n3(vec3(r*18., cs*9.)), coarse = fbm(vec3(cs*1.1, r*0.35) + 3.);
         float dens = 0.42 + 0.75*st + 0.18*fine + 0.35*coarse;
-        ${R1 ? `float arm = pow(0.5 + 0.5*sin(3.*(ang + 2.3*log(r)) - uTime*0.12 + 2.*fbm(vec3(cs*2., r*0.2))), 2.); dens = dens*0.7 + 0.75*arm*(0.6 + 0.6*st) - 0.18*fine; dens = mix(0.75 + 0.25*coarse, dens, smoothstep(0.04, 0.32, 1.0/(1. + pow(r/14., 2.1))));` : ''}
+        ${R1 ? `float arm = pow(0.5 + 0.5*sin(3.*(ang + 2.3*log(r)) - uTime*${(0.12 * SPD).toFixed(3)} + 2.*fbm(vec3(cs*2., r*0.2))), 2.); dens = dens*0.7 + 0.75*arm*(0.6 + 0.6*st) - 0.18*fine; dens = mix(0.75 + 0.25*coarse, dens, smoothstep(0.04, 0.32, 1.0/(1. + pow(r/14., 2.1))));` : ''}
         ${R1 ? `// R1: soft painterly wisps like the ref (broad swirls, domain-warped, no hard concentric lines), pink-beige tint variation
-        float sw2 = ang + 1.15*log(r) - uTime*0.7/max(r, 1.); vec3 q = vec3(r*0.5, cos(sw2)*1.4, sin(sw2)*1.4); float wq = fbm(q + 2.);
+        float sw2 = ang + 1.15*log(r) - uTime*${(0.7 * SPD).toFixed(2)}/max(r, 1.); vec3 q = vec3(r*0.5, cos(sw2)*1.4, sin(sw2)*1.4); float wq = fbm(q + 2.);
         float wisp = fbm(vec3(r*1.25 + 1.6*wq, cos(sw2)*2.3, sin(sw2)*2.3)), soft = fbm(vec3(r*0.6, cos(sw2)*3.5, sin(sw2)*3.5) + 5.);
         float arm2 = 0.5 + 0.5*sin(2.*(ang + 1.9*log(r)) + 3.2*wq - uTime*0.09);
         dens = 0.4 + 0.65*wisp + 0.3*soft + 0.55*(arm2 - 0.4)*smoothstep(30., 6., r);
@@ -370,7 +374,7 @@ if (DISC) {
   // a second, slightly raised and softer layer so the dust has thickness from a low angle
   const haze = new T.Mesh(new T.CircleGeometry(40, 128), new T.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide,
     vertexShader: `varying vec3 vPw; void main(){ vec4 w = modelMatrix*vec4(position,1.); vPw = w.xyz; gl_Position = projectionMatrix*viewMatrix*w; }`,
-    fragmentShader: `uniform float uTime; varying vec3 vPw; ${NOISE} void main(){ float r = length(vPw.xz); float ang = atan(-vPw.z, vPw.x) + 1.2*log(max(r,.5)) - uTime*0.4/max(r,1.);
+    fragmentShader: `uniform float uTime; varying vec3 vPw; ${NOISE} void main(){ float r = length(vPw.xz); float ang = atan(-vPw.z, vPw.x) + 1.2*log(max(r,.5)) - uTime*${(0.4 * SPD).toFixed(2)}/max(r,1.);
       float n = fbm(vec3(r*1.2, cos(ang)*1.5, sin(ang)*1.5)); float I = 1./(1. + pow(r/4.5, 1.8));
       gl_FragColor = vec4(vec3(1.,.8,.55)*I*smoothstep(-.1,.6,n)*0.35*smoothstep(2.2, 3.2, r), 1.); }` }));
   haze.material.customProgramCacheKey = () => 'haze'; haze.rotation.x = -Math.PI / 2; haze.position.y = 0.12; haze.renderOrder = 2; scene.add(haze);
@@ -387,7 +391,7 @@ if (DISC) {
       for (let k = 0; k < bd.n; k++) { const r = bd.r + (bd.w > 5 ? (rnd() * 2 - 1) * bd.w : gauss() * bd.w * 0.6), th = bd.front ? (-115 + 75 * rnd()) * RAD : rnd() * 2 * Math.PI;
         const s = bd.front ? 0.05 + 0.13 * Math.pow(rnd(), 2) : 0.012 + 0.05 * Math.pow(rnd(), 3.5);
         q.setFromEuler(new T.Euler(rnd() * 6, rnd() * 6, rnd() * 6)); m4.compose(V3(r * Math.cos(th), s * 0.7 + 0.02, -r * Math.sin(th)), q, V3(s, s * (0.6 + 0.4 * rnd()), s * (0.7 + 0.5 * rnd()))); im.setMatrixAt(k, m4); }
-      im.frustumCulled = false; im.userData.w = 19 * RAD / DUR * Math.pow(Math.max(bd.r, 6) / 12, -1.5) * (bd.front ? 0 : 1); scene.add(im); debris.push(im); } } else
+      im.frustumCulled = false; im.userData.w = 19 * RAD / DUR * Math.pow(Math.max(bd.r, 6) / 12, -1.5) * (bd.front ? (ORB ? 2.2 : 0) : 1) * (ORB ? 4 : 1); scene.add(im); debris.push(im); } } else
   for (let k = 0; k < N; k++) { const near = k >= 1600, r = near ? 15 + 8 * rnd() : 9 + 33 * Math.pow(rnd(), 0.8), th = near ? (-95 + 30 * rnd()) * RAD : (rnd() * 2 - 1) * Math.PI, s = near ? 0.018 + 0.05 * Math.pow(rnd(), 2) : 0.012 + 0.07 * Math.pow(rnd(), 3.2);
     q.setFromEuler(new T.Euler(rnd() * 6, rnd() * 6, rnd() * 6)); m4.compose(V3(r * Math.cos(th), s * 0.7 + 0.02, -r * Math.sin(th)), q, V3(s, s * (0.6 + 0.4 * rnd()), s * (0.7 + 0.5 * rnd()))); rocks.setMatrixAt(k, m4); }
   rocks.frustumCulled = false; scene.add(rocks);
@@ -399,6 +403,11 @@ if (DISC) {
 function camAt(t) {
   const s = t / DUR;
   if (R1) {   // static camera 14 deg above the disc, Sun on the left edge; over the 10 s a slight pan right and tilt down (measured off the ref)
+    if (ORB) {   // a slow push-in on an arc round the Sun: parallax between the near rocks, the planets and the far disc
+      const e = smooth(0, 1, s) * 0.85 + s * 0.15, d = mix(69.2, 55, e), az = mix(-7, 6, e) * RAD, el = mix(9.5, 8.0, e) * RAD;
+      const pos = V3(d * Math.cos(el) * Math.sin(az), d * Math.sin(el), d * Math.cos(el) * Math.cos(az));
+      const yaw = (mix(12.0, 13.5, e) * RAD) - az, pitch = mix(-8.6, -8.2, e) * RAD;   // keep the Sun at the left edge while the camera swings round
+      return { pos, look: pos.clone().add(V3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch))) }; }
     const pos = V3(0, 69.2 * Math.sin(8.5 * RAD), 69.2 * Math.cos(8.5 * RAD));
     const yaw = mix(12.0, 12.3, s) * RAD, pitch = mix(-8.3, -8.5, s) * RAD;
     return { pos, look: pos.clone().add(V3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch))) };
@@ -422,7 +431,7 @@ window.renderAt = function (t, frame = Math.round(t * 30)) {
   t = clamp(t, 0, DUR - 1e-6); U.uTime.value = t;
   const c = camAt(t); cam.position.copy(c.pos); cam.lookAt(c.look); cam.updateMatrixWorld();
   skyRoot.position.copy(cam.position);
-  skyMat.uniforms.uGain.value = R1 ? 0.7 : CLIP === 'A' ? 0.8 : 1.0;
+  skyMat.uniforms.uGain.value = ORB ? 0.42 : R1 ? 0.7 : CLIP === 'A' ? 0.8 : 1.0;
   const dS = cam.position.length();
   // clip B: like the ref, the key light swings round toward the camera as we close in, so Earth arrives lit, not as a night side
   if (R1) U.uSunPos.value.set(-22, 12, 40);   // like the ref, planets read lit from the front-left (Earth on the near side would otherwise show its night side)
@@ -443,7 +452,27 @@ window.renderAt = function (t, frame = Math.round(t * 30)) {
   ctx.save(); ctx.imageSmoothingQuality = 'high'; ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.drawImage(film, 0, 0, 1080, 1920);
   ctx.globalCompositeOperation = 'lighter'; ctx.filter = 'blur(8px) brightness(0.8)'; ctx.globalAlpha = 0.35; ctx.drawImage(film, 0, 0, 1080, 1920);
   ctx.filter = 'blur(40px)'; ctx.globalAlpha = 0.3; ctx.drawImage(film, 0, 0, 1080, 1920); ctx.restore();
-  ctx.save(); ctx.globalAlpha = 0.035; ctx.globalCompositeOperation = 'overlay'; ctx.drawImage(grain[frame % 4], 0, 0, 1080, 1920); ctx.restore();
+  if (ORB) {
+    // depth of field: the nearest rocks (bottom of frame) go soft
+    ctx.save(); const fg = document.createElement('canvas'); fg.width = 1080; fg.height = 560; const fx = fg.getContext('2d');
+    fx.filter = 'blur(5px)'; fx.drawImage(out, 0, 1360, 1080, 560, 0, 0, 1080, 560); fx.filter = 'none'; fx.globalCompositeOperation = 'destination-in';
+    const gm = fx.createLinearGradient(0, 0, 0, 560); gm.addColorStop(0, 'rgba(0,0,0,0)'); gm.addColorStop(0.55, 'rgba(0,0,0,1)'); fx.fillStyle = gm; fx.fillRect(0, 0, 1080, 560);
+    ctx.drawImage(fg, 0, 1360); ctx.restore();
+    // where the Sun sits on screen
+    const sp = V3().project(cam), sx = (sp.x * 0.5 + 0.5) * 1080, sy = (0.5 - sp.y * 0.5) * 1920;
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    // anamorphic streak through the Sun, breathing a little
+    const k = 0.9 + 0.1 * Math.sin(t * 1.7);
+    let g = ctx.createLinearGradient(sx - 1300, 0, sx + 1300, 0); g.addColorStop(0, 'rgba(255,170,80,0)'); g.addColorStop(0.5, `rgba(255,214,150,${0.55 * k})`); g.addColorStop(1, 'rgba(255,170,80,0)');
+    ctx.fillStyle = g; ctx.globalAlpha = 1; ctx.filter = 'blur(6px)'; ctx.fillRect(sx - 1300, sy - 5, 2600, 10); ctx.filter = 'blur(26px)'; ctx.globalAlpha = 0.5; ctx.fillRect(sx - 1300, sy - 22, 2600, 44);
+    // flare ghosts along the line from the Sun through the frame centre
+    ctx.filter = 'blur(3px)'; [[0.35, 46, 'rgba(255,190,110,0.07)'], [0.62, 22, 'rgba(160,210,255,0.08)'], [0.9, 80, 'rgba(255,150,90,0.05)'], [1.25, 34, 'rgba(140,255,200,0.05)'], [1.55, 120, 'rgba(255,200,140,0.035)']].forEach(([f, r, c]) => {
+      const x = sx + (540 - sx) * 2 * f, y = sy + (960 - sy) * 2 * f; ctx.globalAlpha = 1; ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill(); });
+    ctx.restore();
+    // grade: lift the blacks to a deep blue-charcoal (no flat black bands), a touch of teal in the shadows, warmth in the light
+    ctx.save(); ctx.globalCompositeOperation = 'screen'; ctx.fillStyle = 'rgb(9,12,20)'; ctx.fillRect(0, 0, 1080, 1920); ctx.restore();
+  }
+  ctx.save(); ctx.globalAlpha = ORB ? 0.06 : 0.035; ctx.globalCompositeOperation = 'overlay'; ctx.drawImage(grain[frame % 4], 0, 0, 1080, 1920); ctx.restore();
 };
 window.captureFrame = (t, frame) => { window.renderAt(t, frame); return out.toDataURL('image/jpeg', 0.94).split(',')[1]; };
 window.renderAt(0);

@@ -4,7 +4,7 @@ Events are placed by each sample's loudest moment so hits land on the picture be
 import subprocess, numpy as np, os, sys
 CLIP = sys.argv[1] if len(sys.argv) > 1 else 'B'
 HERE = os.path.dirname(os.path.abspath(__file__)); LIB = os.path.join(HERE, '..', 'sfxlib')
-SR, DUR = 48000, 10.0
+SR, DUR = 48000, (11.0 if CLIP == 'O' else 10.0)
 def load(name):
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(LIB, name), '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
     return np.frombuffer(raw, dtype=np.float32).reshape(-1, 2).copy()
