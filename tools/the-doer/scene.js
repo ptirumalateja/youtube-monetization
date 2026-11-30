@@ -9,12 +9,12 @@ const {V,clamp,sstep,lerp,sm5,PAL,rng}=SLD;
 const TL=await (await fetch('./timeline.json')).json();
 const q=new URLSearchParams(location.search); const W=+q.get('w')||540, H=+q.get('h')||960, DUR=TL.duration;
 
-const S=SLD.createStage({W,H,lamp:V(0,9.5,1.2),lampTarget:V(0,0,-1.8),cone:0.46,spot:150,beam:0.05,motes:6000,moteSpan:20,moteCx:-1,fov:38});
+const S=SLD.createStage({W,H,lamp:V(-1.0,11,1.5),lampTarget:V(-1.0,0,-3.8),cone:0.5,spot:160,beam:0.05,motes:6000,moteSpan:20,moteCx:-1,fov:38});
 const {scene,cam}=S; cam.near=1.0; cam.far=90; cam.updateProjectionMatrix(); S.scene.fog.density=0.02;
 S.spot.shadow.camera.far=24; S.spot.shadow.camera.updateProjectionMatrix();
 scene.add(new THREE.HemisphereLight(0x2c3548,0x120d08,0.35));
 // a second gold light that comes up on the pro's lane at the reveal
-const proSpot=new THREE.SpotLight(PAL.GOLD,0,0,0.62,0.8,1.2); proSpot.position.set(4.3,12,1.5); proSpot.target.position.set(4.3,0,-0.8); proSpot.castShadow=true; proSpot.shadow.mapSize.set(1024,1024); scene.add(proSpot,proSpot.target);
+const proSpot=new THREE.SpotLight(PAL.GOLD,0,0,0.62,0.8,1.2); proSpot.position.set(6.6,12,1.4); proSpot.target.position.set(5.6,0,-0.6); proSpot.castShadow=true; proSpot.shadow.mapSize.set(1024,1024); scene.add(proSpot,proSpot.target);
 
 // ---------------------------------------------------------------- the court: dark wood boards, lines
 { const c=document.createElement('canvas'); c.width=1024; c.height=1024; const g=c.getContext('2d'); const Rn=rng(5);
@@ -25,12 +25,16 @@ const proSpot=new THREE.SpotLight(PAL.GOLD,0,0,0.62,0.8,1.2); proSpot.position.s
   S.floor.material=new THREE.MeshStandardMaterial({color:0xb08a68,map:t,roughness:0.42,metalness:0,transparent:true,opacity:0.95}); S.floor.receiveShadow=true; }
 const lineMat=new THREE.MeshBasicMaterial({color:new THREE.Color(0xede6d6).multiplyScalar(0.5)});
 
-// ---------------------------------------------------------------- lanes, shooters, hoops
-const LANES={ P:{x:-1.1,z:0,hoopZ:-4.2}, D:{x:1.1,z:0,hoopZ:-4.2}, C:{x:4.3,z:3.3,hoopZ:-4.2} };   // shooting away from the camera (-z); C stands 7.5 m out, behind the arc
-const RIM_Y=3.05, RIM_R=0.23, BALL_R=0.12;
-const rimOf=k=>V(LANES[k].x,RIM_Y,LANES[k].hoopZ);
-function hoop(k){ const L=LANES[k], g=new THREE.Group(); g.position.set(L.x,0,L.hoopZ); g.rotation.y=Math.PI/2; scene.add(g);   // built along +x, turned to face the shooters
-  const white=SLD.rimify(new THREE.MeshStandardMaterial({color:0xe9e6df,roughness:0.5}),0xfff1d8,0.12,'board');
+// ---------------------------------------------------------------- one court, one hoop (NBA dimensions, metres); three shooters at three distances
+const RIM_Y=3.05, RIM_R=0.23, BALL_R=0.12, RZ=-6.0, BASE=RZ-1.575;
+const RIM=V(0,RIM_Y,RZ);
+const LANES={ P:{x:0,z:BASE+5.79+0.25},             // the free-throw line: 1 point
+              D:{x:-3.6,z:RZ+3.4},                    // mid-range: 2 points
+              C:{x:6.1,z:RZ+6.1} };                   // the right wing at 45 degrees, 8.6 m out: well beyond the arc
+for(const k in LANES){ const L=LANES[k], d=V(RIM.x-L.x,0,RIM.z-L.z); L.dist=d.length(); L.dir=d.normalize(); L.yaw=SLD.yawOf(L.dir); }
+const rimOf=k=>RIM.clone();
+function hoop(){ const g=new THREE.Group(); g.position.set(0,0,RZ); g.rotation.y=Math.PI/2; scene.add(g);   // built along +x, turned to face the court
+  const white=SLD.rimify(new THREE.MeshStandardMaterial({color:0xb4afa4,roughness:0.6}),0xfff1d8,0.1,'board');
   const board=new THREE.Mesh(new THREE.BoxGeometry(0.04,1.05,1.8),white); board.position.set(0.38,RIM_Y+0.42,0); board.castShadow=true; g.add(board);
   const sq=new THREE.Mesh(new THREE.BoxGeometry(0.045,0.45,0.6),new THREE.MeshBasicMaterial({color:0x2a2a2e,wireframe:true})); sq.position.set(0.37,RIM_Y+0.28,0); g.add(sq);
   const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.09,RIM_Y+0.6,16),new THREE.MeshStandardMaterial({color:0x3a3d44,roughness:0.5,metalness:0.4})); pole.position.set(1.25,(RIM_Y+0.6)/2,0); g.add(pole);
@@ -38,21 +42,47 @@ function hoop(k){ const L=LANES[k], g=new THREE.Group(); g.position.set(L.x,0,L.
   const rim=new THREE.Mesh(new THREE.TorusGeometry(RIM_R,0.018,8,40),new THREE.MeshStandardMaterial({color:0xd0431e,roughness:0.4,metalness:0.3,emissive:0x401206})); rim.rotation.x=Math.PI/2; rim.position.set(0,RIM_Y,0); g.add(rim);
   const net=new THREE.Mesh(new THREE.CylinderGeometry(RIM_R,RIM_R*0.6,0.42,14,4,true),new THREE.MeshBasicMaterial({color:0xe8e4da,wireframe:true,transparent:true,opacity:0.7})); net.position.set(0,RIM_Y-0.21,0); g.add(net);
   g.userData.net=net; return g; }
-const hoops={D:hoop('D'),P:hoop('P'),C:hoop('C')};
-// three-point arc for the pro's lane (7.24 m), a free-throw style line for the two
-{ const L=LANES.C, a=new THREE.Mesh(new THREE.RingGeometry(7.2,7.27,128,1,Math.PI*1.5-0.42,0.84),lineMat); a.rotation.x=-Math.PI/2; a.position.set(L.x,0.004,L.hoopZ); scene.add(a);
-  for(const k of ['D','P']){ const L2=LANES[k], m=new THREE.Mesh(new THREE.PlaneGeometry(1.5,0.05),lineMat); m.rotation.x=-Math.PI/2; m.position.set(L2.x,0.004,L2.z-0.35); scene.add(m); } }
+const theHoop=hoop(); const hoops={D:theHoop,P:theHoop,C:theHoop};
+// court markings painted on one canvas: baseline, sidelines, the key (gold tint), free-throw line and circle, restricted arc,
+// the 3-point line (corner straights at 6.71 m, arc at 7.24 m), and big zone labels: 1 PT / 2 PTS / 3 PTS
+{ const PX=80, CW=15.24, CL=14.3, z0=BASE;                 // canvas px per metre; half court 15.24 m wide from the baseline
+  const c=document.createElement('canvas'); c.width=Math.round(CW*PX); c.height=Math.round(CL*PX); const g=c.getContext('2d');
+  const X=x=>(x+CW/2)*PX, Z=z=>(z-z0)*PX;                  // world x,z -> canvas
+  g.clearRect(0,0,c.width,c.height);
+  g.fillStyle='rgba(0,0,0,0.22)'; g.beginPath(); g.moveTo(X(-6.71),Z(BASE)); g.lineTo(X(-6.71),Z(BASE+4.27));   // outside the arc: a touch darker so the 3-point zone reads as its own space
+  g.arc(X(0),Z(RZ),7.24*PX,Math.PI-Math.acos(6.71/7.24),Math.acos(6.71/7.24),true); g.lineTo(X(6.71),Z(BASE)); g.lineTo(X(CW/2),Z(BASE)); g.lineTo(X(CW/2),c.height); g.lineTo(0,c.height); g.lineTo(0,Z(BASE)); g.closePath(); g.fill();
+  g.fillStyle='rgba(232,184,90,0.30)'; g.fillRect(X(-2.44),Z(BASE),4.88*PX,5.79*PX);   // the key
+  g.strokeStyle='rgba(246,242,234,0.95)'; g.lineWidth=0.06*PX;
+  g.strokeRect(X(-CW/2)+3,Z(BASE)+3,CW*PX-6,c.height);   // baseline and sidelines
+  g.strokeRect(X(-2.44),Z(BASE),4.88*PX,5.79*PX);           // the key
+  g.beginPath(); g.arc(X(0),Z(BASE+5.79),1.83*PX,0,Math.PI); g.stroke();                       // free-throw circle (top half solid)
+  g.setLineDash([0.3*PX,0.25*PX]); g.beginPath(); g.arc(X(0),Z(BASE+5.79),1.83*PX,Math.PI,2*Math.PI); g.stroke(); g.setLineDash([]);
+  g.beginPath(); g.arc(X(0),Z(RZ),1.22*PX,0,Math.PI); g.stroke();                              // restricted area
+  g.lineWidth=0.08*PX; g.beginPath(); g.moveTo(X(-6.71),Z(BASE)); g.lineTo(X(-6.71),Z(BASE+4.27));   // the 3-point line: brighter, thicker
+  g.arc(X(0),Z(RZ),7.24*PX,Math.PI-Math.acos(6.71/7.24),Math.acos(6.71/7.24),true); g.lineTo(X(6.71),Z(BASE)); g.stroke();
+  g.lineWidth=0.06*PX; g.beginPath(); g.moveTo(X(-CW/2),Z(BASE+14.3)-2); g.lineTo(X(CW/2),Z(BASE+14.3)-2); g.stroke();   // half-court line
+  // zone labels, laid flat, facing the camera (which looks toward the hoop)
+  const lab=(txt,x,z,size,col,rot=0)=>{ g.save(); g.translate(X(x),Z(z)); g.rotate(rot); g.fillStyle=col; g.font=`800 ${size*PX}px sans-serif`; g.textAlign='center'; g.textBaseline='middle'; g.fillText(txt,0,0); g.restore(); };
+  lab('1 PT',0,BASE+5.79+0.9,0.62,'rgba(246,242,234,0.85)');
+  lab('2 PTS',-2.4,RZ+2.0,0.75,'rgba(246,242,234,0.7)');
+  lab('3 PTS',4.0,RZ+7.6,0.95,'rgba(240,196,120,0.9)',-0.62);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(CW,CL),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));
+  m.rotation.x=-Math.PI/2; m.position.set(0,0.004,BASE+CL/2); m.renderOrder=1; scene.add(m); }
 
 // ---------------------------------------------------------------- figures (C wears a red jersey with 30)
 const R=SLD.createRig(scene); const P0=R.P0;
 const fig={D:R.makeFig(PAL.CREAM,'d',{rim:0.2,lift:0.04}),P:R.makeFig(PAL.CREAM,'p',{rim:0.2,lift:0.04}),C:R.makeFig(PAL.CREAM,'c',{rim:0.3,lift:0.1})};
-const jersey=(()=>{ const c=document.createElement('canvas'); c.width=256; c.height=256; const g=c.getContext('2d'); g.fillStyle='#a8222a'; g.fillRect(0,0,256,256);
-  g.fillStyle='#f2e6cf'; g.font='bold 150px sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText('30',128,138); g.strokeStyle='#f2e6cf'; g.lineWidth=10; g.strokeRect(6,6,244,244);
-  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace;
+const jersey=(()=>{ const c=document.createElement('canvas'); c.width=1024; c.height=512; const g=c.getContext('2d'); g.fillStyle='#a8222a'; g.fillRect(0,0,1024,512);
+  // CURRY over a big 30, printed four times round the shirt so whichever side faces the camera shows it centred
+  g.fillStyle='#f4e8d0'; g.textAlign='center'; g.textBaseline='middle';
+  for(const cx of [256,768]){ g.font='bold 58px sans-serif'; g.fillText('CURRY',cx,100); g.font='bold 270px sans-serif'; g.fillText('30',cx,318); }   // one on the back, one on the front
+  g.fillStyle='#f4e8d0'; g.fillRect(0,0,1024,10); g.fillRect(0,502,1024,10);
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.wrapS=THREE.RepeatWrapping; t.offset.x=-0.06;   // centre the print on his back
   const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,24,1,true),SLD.rimify(new THREE.MeshStandardMaterial({map:t,roughness:0.6,side:THREE.DoubleSide,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0.45}),0xffd8b0,0.2,'jersey'));
   m.castShadow=true; scene.add(m); return m; })();
 function poseJersey(J){ const a=J.hip.clone().lerp(J.neck,0.06), b=J.neck.clone().lerp(J.hip,0.12), d=b.clone().sub(a); jersey.position.copy(a).add(b).multiplyScalar(0.5);
-  jersey.quaternion.setFromUnitVectors(V(0,1,0),d.clone().normalize()); jersey.rotateY(Math.PI*0.5); jersey.scale.set(0.15,d.length(),0.15); }
+  jersey.quaternion.setFromUnitVectors(V(0,1,0),d.clone().normalize()); jersey.rotateY(Math.PI*0.5); jersey.scale.set(0.17,d.length()*1.08,0.17); }
 
 // ---------------------------------------------------------------- shots: [lane, release time, error at the rim (m, - short / + long)]
 const SHOTS=[];
@@ -60,16 +90,16 @@ SHOTS.push(['P',TL.perfRelease,0]);
 TL.doerErr.forEach((e,i)=>SHOTS.push(['D',TL.doer0+i*TL.doerGap,e]));
 const PRO=[]; { let t=TL.pro0, gap=0.42, k=0; while(t<TL.pro1){ PRO.push(t); SHOTS.push(['C',t,(k%23===11)?0.3:0]); t+=gap; gap=Math.max(0.045,gap*0.86); k++; } }
 window.SHOTS=SHOTS;
-const releaseOf=(k,t)=>{ const L=LANES[k]; return V(L.x,2.45,L.z-0.18); };   // just above and in front of the head at release
+const releaseOf=(k,t)=>{ const L=LANES[k]; return V(L.x,2.45,L.z).addScaledVector(L.dir,0.18); };   // just above and in front of the head at release
 const flightOf=k=>k==='C'?1.05:0.82;
 // position of shot i at time t (null = not in the air or on the floor yet)
 const FWD3=V(0,0,-1);
-function ballAt(i,t){ const [k,tr,err]=SHOTS[i], L=LANES[k], R0=releaseOf(k), T=rimOf(k).add(FWD3.clone().multiplyScalar(err)), tf=flightOf(k), a=t-tr;
+function ballAt(i,t){ const [k,tr,err]=SHOTS[i], L=LANES[k], R0=releaseOf(k), T=rimOf(k).addScaledVector(L.dir,err), tf=flightOf(k), a=t-tr;
   if(a<0) return null;
   if(a<tf){ const u=a/tf, apex=1.25+0.12*R0.distanceTo(T); return R0.clone().lerp(T,u).add(V(0,apex*4*u*(1-u),0)); }
   // after the rim: makes drop through the net; short ones bounce off the front of the rim back toward the shooter; long ones off the backboard
   const b=a-tf; let p=T.clone(), v;
-  const side=((i*7)%5-2)*0.12; if(Math.abs(err)<0.05) v=V(side,-1.2,0.25); else if(err<0) v=V(0.4*Math.sign(side+0.01),1.6,1.6); else v=V(-0.5*Math.sign(side+0.01),1.0,err>0.3?2.2:1.1);
+  const side=((i*7)%5-2)*0.12, d=L.dir, pr=V(-d.z,0,d.x); if(Math.abs(err)<0.05) v=pr.clone().multiplyScalar(side).addScaledVector(d,-0.25).setY(-1.2); else if(err<0) v=pr.clone().multiplyScalar(0.4*Math.sign(side+0.01)).addScaledVector(d,-1.6).setY(1.6); else v=pr.clone().multiplyScalar(-0.5*Math.sign(side+0.01)).addScaledVector(d,err>0.3?-2.2:-1.1).setY(1.0);
   // gravity with floor bounces (restitution 0.55), then roll; at most 5 s
   let y=p.y, vy=v.y, x=p.x, z=p.z, tt=0, dt=1/120; while(tt<b&&tt<5){ vy-=9.8*dt; y+=vy*dt; x+=v.x*dt; z+=v.z*dt; if(y<BALL_R){ y=BALL_R; vy=-vy*0.55; v.x*=0.8; v.z*=0.8; } tt+=dt; }
   return V(x,y,z); }
@@ -84,7 +114,7 @@ balls.castShadow=true; balls.frustumCulled=false; scene.add(balls);
 const M4=new THREE.Matrix4(), Q=new THREE.Quaternion();
 // the calculating arcs: dotted gold parabolas around the perfectionist's shot, flickering through options
 const arcU={uA:{value:0}};
-const ARCS=[...Array(6)].map((_,j)=>{ const pts=[]; const L=LANES.P, R0=releaseOf('P'), T=rimOf('P').add(V(0,0,-[-0.5,0.4,-0.2,0.25,-0.1,0][j]));
+const ARCS=[...Array(6)].map((_,j)=>{ const pts=[]; const L=LANES.P, R0=releaseOf('P'), T=rimOf('P').addScaledVector(L.dir,[-0.5,0.4,-0.2,0.25,-0.1,0][j]);
   for(let u=0;u<=1.001;u+=1/40){ pts.push(R0.clone().lerp(T,u).add(V(0,(1.25+0.12*R0.distanceTo(T)+[0.4,-0.3,0.8,0.1,-0.15,0][j])*4*u*(1-u),0))); }
   const g=new THREE.BufferGeometry().setFromPoints(pts); const m=new THREE.Points(g,new THREE.PointsMaterial({color:PAL.GOLD,size:0.045,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));
   scene.add(m); S.NOREFL.push(m); return m; });
@@ -106,26 +136,30 @@ function poseOf(k,t){
   return R.blend(base,blur,fast); }
 const jumpOf=(k,t)=>{ const tr=lastShot(k,t); if(tr===null) return 0; const s=t-tr; if(k==='C'&&t>TL.pro0+1.8&&t<TL.pro1) return 0.05; return 0.22*Math.max(0,Math.sin(Math.PI*clamp((s+0.15)/0.45))); };
 
-function camAt(t){ const near={p:V(0,3.5,8.8),l:V(0,2.0,-3.2)}, far={p:V(1.55,6.0,21.0),l:V(1.55,2.3,-2.0)};
-  const u=sm5(sstep(TL.reveal0,TL.reveal1,t)); const p=near.p.clone().lerp(far.p,u), l=near.l.clone().lerp(far.l,u); p.x+=0.12*Math.sin(t*0.25); cam.position.copy(p); cam.lookAt(l); }
+function camAt(t){   // behind the two near the hoop; pull back to the whole half court; then in behind #30 on his diagonal
+  const near={p:V(-1.8,5.2,10.2),l:V(-1.7,1.7,-4.6)}, far={p:V(2.3,16.5,24.5),l:V(2.2,0.2,-3.0)};
+  const C=LANES.C, back=C.dir.clone().negate(), close={p:V(C.x,0,C.z).addScaledVector(back,6.8).setY(3.6), l:V(C.x,0,C.z).addScaledVector(C.dir,4.6).setY(2.4)};
+  const u=sm5(sstep(TL.reveal0,TL.reveal1,t)); const p=near.p.clone().lerp(far.p,u), l=near.l.clone().lerp(far.l,u);
+  const u2=sm5(sstep(TL.reveal1+1.0,TL.reveal1+2.3,t)); p.lerp(close.p,u2); l.lerp(close.l,u2);
+  p.x+=0.12*Math.sin(t*0.25); cam.position.copy(p); cam.lookAt(l); }
 
 let LAST={};
 function setT(t){
   const J={};
-  for(const k of ['D','P','C']){ const L=LANES[k]; const root=V(L.x,jumpOf(k,t),L.z); J[k]=R.skel(poseOf(k,t),root,Math.PI/2); R.poseFig(fig[k],J[k]); }
+  for(const k of ['D','P','C']){ const L=LANES[k]; const root=V(L.x,jumpOf(k,t),L.z); J[k]=R.skel(poseOf(k,t),root,L.yaw); R.poseFig(fig[k],J[k]); }
   poseJersey(J.C);
   const showC=sstep(TL.reveal0+0.3,TL.reveal0+0.8,t); fig.C.setAlpha(Math.max(0.001,showC)); jersey.visible=showC>0.02; jersey.material.opacity=1;
-  proSpot.intensity=420*sstep(TL.reveal0+0.2,TL.reveal1,t);
+  proSpot.intensity=300*sstep(TL.reveal0+0.2,TL.reveal1,t);
   // balls: in hand before release, flying, then on the floor
-  let n=0; const handBall=(k,Jk)=>Jk.hL.clone().lerp(Jk.hR,0.5).add(V(0,0.06,-0.08));
+  let n=0; const handBall=(k,Jk)=>Jk.hL.clone().lerp(Jk.hR,0.5).add(V(0,0.06,0)).addScaledVector(LANES[k].dir,0.08);
   for(let i=0;i<SHOTS.length;i++){ const [k,tr]=SHOTS[i]; let p=ballAt(i,t);
     if(!p){ const prev=SHOTS.filter(s=>s[0]===k&&s[1]<tr).pop(); const inHand=k==='P'?true:(prev?t>prev[1]+0.05:t>(k==='C'?TL.pro0-1.0:0)); if(!inHand||(k==='C'&&showC<0.05)) continue; p=handBall(k,J[k]); }
     const age=t-tr, fade=k==='C'&&age>2.2?0:1; if(!fade) continue;
     Q.setFromAxisAngle(V(0,0,1),-age*9); M4.compose(p,Q,V(1,1,1)); balls.setMatrixAt(n++,M4); }
   for(;n<balls.count;n++){ M4.makeScale(0,0,0); balls.setMatrixAt(n,M4); } balls.instanceMatrix.needsUpdate=true;
   // nets swish when a make drops through
-  for(const k of ['D','P','C']){ let sw=0; for(let i=0;i<SHOTS.length;i++){ const s=SHOTS[i]; if(s[0]!==k||Math.abs(s[2])>=0.05) continue; const b=t-s[1]-flightOf(k); if(b>0&&b<0.4) sw=Math.max(sw,Math.sin(Math.PI*b/0.4)); }
-    hoops[k].userData.net.scale.set(1+0.15*sw,1+0.25*sw,1+0.15*sw); }
+  for(const k of ['D']){ let sw=0; for(let i=0;i<SHOTS.length;i++){ const s=SHOTS[i]; if(Math.abs(s[2])>=0.05) continue; const b=t-s[1]-flightOf(s[0]); if(b>0&&b<0.4) sw=Math.max(sw,Math.sin(Math.PI*b/0.4)); }
+    theHoop.userData.net.scale.set(1+0.15*sw,1+0.25*sw,1+0.15*sw); }
   // calculating arcs: flicker through the options while he thinks, gone once he shoots
   const calc=sstep(0.8,1.4,t)*(1-sstep(TL.perfRelease-0.6,TL.perfRelease-0.3,t));
   ARCS.forEach((m,j)=>{ const on=0.5+0.5*Math.sin(t*3.1+j*1.7); m.material.opacity=calc*(j===5?0.9*sstep(3.6,4.6,t):0.55*on*on); });

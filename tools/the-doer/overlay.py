@@ -24,27 +24,28 @@ def draw(img, t):
     put('One calculates every shot.', F('sans', 58), (W / 2, 290), WHITE, fade(TL['capA']))
     put('One just shoots.', F('ital', 70), (W / 2, 290), GOLD, fade(TL['capB']))
     put('Same time.', F('sans', 60), (W / 2, 290), WHITE, fade(TL['capC']))
+    put('The doer, 20 years later.', F('ital', 66), (W / 2, 290), GOLD, fade(TL['capD']))
     c = TL['card']; card = sstep(c, c + 0.4, t)
     put("He's not more talented.", F('sans', 58), (W / 2, 290), WHITE, card)
     put("He's just been the doer", F('ital', 62), (W / 2, 372), GOLD, sstep(c + 0.6, c + 1.0, t))
     put('for 20 years.', F('ital', 62), (W / 2, 446), GOLD, sstep(c + 0.6, c + 1.0, t))
     put('FOLLOW @SLOWLIGHTTV', F('semi', 34), (W / 2, 560), (255, 255, 255), 0.9 * sstep(c + 1.3, c + 1.6, t))
     # labels and counters over each head
-    m = fm(t); labA = 1 - sstep(c - 0.3, c, t)
-    for k, name, col, a in (('P', 'PERFECTIONIST', DIM, 1.0), ('D', 'DOER', GOLD, 1.0), ('C', 'THE DOER, 20 YEARS LATER', GOLD, sstep(TL['reveal1'] - 0.4, TL['reveal1'], t))):
-        x, y, vis = m[k]; a *= labA * sstep(0.1, 0.5, t)
+    m = fm(t); labA = 1 - sstep(c - 0.3, c, t); pd = 1 - sstep(TL['reveal1'] + 0.9, TL['reveal1'] + 1.3, t)   # the two fade as we go in on #30
+    for k, name, col, a in (('P', 'PERFECTIONIST', DIM, 1.0), ('D', 'DOER', GOLD, 1.0), ('C', 'CURRY', GOLD, sstep(TL['reveal1'] - 0.4, TL['reveal1'], t))):
+        x, y, vis = m[k]; a *= labA * sstep(0.1, 0.5, t) * (pd if k != 'C' else 1)
         if not vis or a <= 0: continue
         sh, mk = m[k + 'n']
         if k == 'C':   # time-lapse counter: what you see is a slice of the thousands
             frac = sh / max(1, META['events']['proTotal']); sh = round(frac * TL['proShown']); mk = sh - (sh // 23)
         hw = max(F('semi', 32).getlength(name), F('ital', 40).getlength('000 shots · 000 in')) / 2 + 24
-        cx = min(max(x * W, hw), W - hw); cy = y * H - 74
+        cx = min(max(x * W, hw), W - hw); cy = y * H - 74 - (60 * sstep(TL['reveal1'] + 1.0, TL['reveal1'] + 2.3, t) if k == 'C' else 0) - (80 * sstep(TL['reveal0'], TL['reveal1'], t) if k == 'D' else 0)   # in the wide shot the doer's label rides higher so it clears the perfectionist's
         put(name, F('semi', 30 if k != 'C' else 32), (cx, cy), col, a)
         put(f"{sh} shot{'s' if sh != 1 else ''} · {mk} in", F('ital', 34 if k != 'C' else 40), (cx, cy + 40), WHITE, a * (1 if (sh or k == 'C') else 0.6))
     halo = mask.filter(ImageFilter.GaussianBlur(12)).point(lambda v: int(v * 0.85))
     img.alpha_composite(Image.merge('RGBA', (Image.new('L', (W, H), 3), Image.new('L', (W, H), 3), Image.new('L', (W, H), 6), halo))); img.alpha_composite(lay)
     wm = Image.new('RGBA', (W, H), (0, 0, 0, 0)); wd = ImageDraw.Draw(wm); wf = F('semi', 22); xx = W / 2 - (sum(wd.textlength(ch, font=wf) for ch in 'SLOW LIGHT') + 81) / 2
-    for ch in 'SLOW LIGHT': wd.text((xx, 1548), ch, font=wf, fill=(255, 255, 255, 80)); xx += wd.textlength(ch, font=wf) + 9
+    for ch in 'SLOW LIGHT': wd.text((xx, 1836), ch, font=wf, fill=(255, 255, 255, 80)); xx += wd.textlength(ch, font=wf) + 9
     img.alpha_composite(wm); return img.convert('RGB')
 if __name__ == '__main__' and sys.argv[1] == 'still':
     load_meta(sys.argv[5]); draw(Image.open(sys.argv[2]), float(sys.argv[3])).save(sys.argv[4], quality=94)
