@@ -23,8 +23,9 @@ shots = [('P', TL['perfRelease'], 0.0)] + [('D', TL['doer0'] + i * TL['doerGap']
 pro = []; t, gap, k = TL['pro0'], 0.3, 0
 while t < TL['pro1']: pro.append(t); t += gap; gap = max(0.012, gap * 0.82); k += 1
 fl = {'P': 0.82, 'D': 0.82, 'C': 1.05}; pan = {'P': -0.35, 'D': 0.35, 'C': 0.5}
-for kk, tr, e in shots:
+for j, (kk, tr, e) in enumerate(shots):
     ta = tr + fl[kk]
+    if j == 1: place('rim', ta - 0.03, 1.0); place('board', ta - 0.02, 0.45); place('bounce', ta + 0.45, 0.45, dur=1.2, pan=pan[kk]); continue   # the hook: the first sound is a hard clank
     if abs(e) < 0.05: place('swish', ta - 0.05, 0.8, pan=pan[kk]); place('bounce', ta + 0.35, 0.3, dur=1.0, pan=pan[kk])
     elif e < 0: place('rim', ta - 0.03, 0.7, pan=pan[kk]); place('bounce', ta + 0.5, 0.35, dur=1.2, pan=pan[kk])
     else: place('board', ta - 0.03, 0.7, pan=pan[kk]); place('bounce', ta + 0.6, 0.35, dur=1.2, pan=pan[kk])
@@ -45,8 +46,19 @@ for i, tr in enumerate(pro):
     else: put(pitched('rim', r), tr + fl['C'] - 0.03, 0.4, p)
 place('riser', TL['pro0'] + 0.3, 0.55, dur=TL['pro1'] - TL['pro0'] - 0.1, fi=0.4, fo=0.3, pan=0.3)
 place('rapid', pro[0] + 1.6, 0.45, dur=TL['pro1'] + fl['C'] - pro[0] - 1.6, fi=0.6, fo=0.4, pan=0.4)
-place('tick', 0.8, 0.35, dur=TL['perfRelease'] - 0.8, fi=0.4, fo=0.4, pan=-0.35)
+place('tick', 1.0, 0.35, dur=TL['perfRelease'] - 1.0, fi=0.4, fo=0.4, pan=-0.35)
+# twenty years: one clock tick per year as the counter rolls, faster and higher as it goes
+def tick(t, f, g):
+    m = int(0.06 * SR); tt = np.arange(m) / SR; env = np.exp(-tt * 90)
+    x = (np.sin(2 * np.pi * f * tt) * 0.6 + np.sin(2 * np.pi * f * 2.7 * tt) * 0.3 + np.random.default_rng(int(f)).normal(0, 0.25, m)) * env
+    put(np.stack([x, x], 1).astype(np.float32), t, g)
+y0, y1 = TL['years']; prev = None
+for f in range(int(y0 * TL['fps']), int(y1 * TL['fps'])):
+    tt = f / TL['fps']; u = min(1, max(0, (tt - y0) / (y1 - 0.3 - y0))); n = max(1, min(20, 1 + int(19 * u ** 0.6 + 1e-6)))
+    if n != prev: tick(tt, 1500 + 60 * n, 0.5); prev = n
+place('whoosh', TL['years'][1] - 0.25, 0.4, fi=0.05, fo=0.5)
 place('whoosh', TL['reveal0'] - 0.1, 0.6, fi=0.1, fo=0.6)
 place('swell', TL['card'] - 0.2, 0.75, fi=0.4, fo=1.2)
+place('swell', TL['card'] + 1.6, 0.4, fi=0.3, fo=1.0)   # lifts under '...of never skipping practice.'
 mix = mix / (np.abs(mix).max() + 1e-9) * 0.89
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'pcm_s16le', sys.argv[1]], input=mix.astype(np.float32).tobytes(), check=True); print('mix ok', len(pro), 'pro shots')

@@ -1,5 +1,5 @@
 """Text layer for The Doer (Inter Medium white + Lora Italic gold; labels and live counters over each shooter's head from meta.json).
-Captions: One calculates every shot. / One just shoots. / Same time. ... end: They call it generational talent. / He calls it 20 years of never skipping practice.
+Captions: (clank, no text) Two players. Same court. / One waits for the perfect shot. One just shoots. / Different futures. / 1..20 years ... end: They call it generational talent. / He calls it 20 years of never skipping practice.
 All text below y 270.   python3 overlay.py still IN.jpg T OUT.jpg META"""
 import json, os, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -12,6 +12,8 @@ def F(kind, s):
     return _F[(kind, s)]
 def clamp(x, a=0.0, b=1.0): return min(b, max(a, x))
 def sstep(a, b, x): s = clamp((x - a) / (b - a)); return s * s * (3 - 2 * s)
+def year_at(t):   # 1..20, accelerating (shared with mix.py)
+    y0, y1 = TL['years']; u = clamp((t - y0) / (y1 - 0.3 - y0)); return max(1, min(20, 1 + int(19 * u ** 0.6 + 1e-6)))
 def load_meta(p):
     global META; META = json.load(open(p))
 def fm(t): fr = META['frames']; return fr[min(len(fr) - 1, max(0, round(t * TL['fps'])))]
@@ -21,27 +23,33 @@ def draw(img, t):
     def put(text, f, xy, col, a, anchor='ma'):
         if a > 0: md.text(xy, text, font=f, fill=int(255 * a), anchor=anchor); ld.text(xy, text, font=f, fill=col + (int(255 * a),), anchor=anchor)
     fade = lambda c: sstep(c[0], c[0] + 0.3, t) * (1 - sstep(c[1] - 0.3, c[1], t))
-    put('One calculates every shot.', F('sans', 58), (W / 2, 290), WHITE, fade(TL['capA']))
-    put('One just shoots.', F('ital', 70), (W / 2, 290), GOLD, fade(TL['capB']))
-    put('Same time.', F('sans', 60), (W / 2, 290), WHITE, fade(TL['capC']))
+    # hook: no text over the clank; then the setup, then the contrast in two lines
+    put('Two players. Same court.', F('sans', 62), (W / 2, 290), WHITE, fade(TL['capT']))
+    put('One waits for the perfect shot.', F('sans', 56), (W / 2, 290), WHITE, fade(TL['capA']))
+    put('One just shoots.', F('ital', 70), (W / 2, 366), GOLD, fade(TL['capB']))
+    put('Different futures.', F('ital', 70), (W / 2, 290), GOLD, fade(TL['capC']))
+    # the years roll past (one tick per year in the mix)
+    y0, y1 = TL['years']; ay = sstep(y0, y0 + 0.15, t) * (1 - sstep(y1 - 0.15, y1, t))
+    if ay > 0:
+        n = year_at(t); put(f"{n} year{'s' if n != 1 else ''}", F('semi', 84), (W / 2, 280), WHITE, ay)
     put('The doer, 20 years later.', F('ital', 66), (W / 2, 290), GOLD, fade(TL['capD']))
     c = TL['card']; card = sstep(c, c + 0.4, t)
     put('They call it generational talent.', F('sans', 54), (W / 2, 290), WHITE, card)
-    put('He calls it 20 years of', F('ital', 62), (W / 2, 372), GOLD, sstep(c + 0.6, c + 1.0, t))
-    put('never skipping practice.', F('ital', 62), (W / 2, 446), GOLD, sstep(c + 0.6, c + 1.0, t))
-    put('FOLLOW @SLOWLIGHTTV', F('semi', 34), (W / 2, 560), (255, 255, 255), 0.9 * sstep(c + 1.3, c + 1.6, t))
+    put('He calls it 20 years\u2026', F('ital', 64), (W / 2, 374), GOLD, sstep(c + 0.9, c + 1.3, t))
+    put('\u2026of never skipping practice.', F('ital', 64), (W / 2, 458), GOLD, sstep(c + 1.7, c + 2.1, t))
+    put('FOLLOW @SLOWLIGHTTV', F('semi', 34), (W / 2, 576), (255, 255, 255), 0.9 * sstep(c + 2.4, c + 2.7, t))
     # labels and counters over each head
     m = fm(t); labA = 1 - sstep(c - 0.3, c, t); pd = 1 - sstep(TL['reveal1'] + 0.9, TL['reveal1'] + 1.3, t)   # the two fade as we go in on #30
     for k, name, col, a in (('P', 'PERFECTIONIST', DIM, 1.0), ('D', 'DOER', GOLD, 1.0), ('C', 'CURRY', GOLD, sstep(TL['reveal1'] - 0.4, TL['reveal1'], t))):
-        x, y, vis = m[k]; a *= labA * sstep(0.1, 0.5, t) * (pd if k != 'C' else 1)
+        x, y, vis = m[k]; a *= labA * sstep(TL['labels'], TL['labels'] + 0.4, t) * (pd if k != 'C' else 1)
         if not vis or a <= 0: continue
         sh, mk = m[k + 'n']
         if k == 'C':   # time-lapse counter: what you see is a slice of the thousands
             frac = sh / max(1, META['events']['proTotal']); sh = round(frac * TL['proShown']); mk = sh - (sh // 23)
-        hw = max(F('semi', 32).getlength(name), F('ital', 40).getlength('000 shots · 000 in')) / 2 + 24
-        cx = min(max(x * W, hw), W - hw); cy = y * H - 74 - (60 * sstep(TL['reveal1'] + 1.0, TL['reveal1'] + 2.3, t) if k == 'C' else 0) - (80 * sstep(TL['reveal0'], TL['reveal1'], t) if k == 'D' else 0)   # in the wide shot the doer's label rides higher so it clears the perfectionist's
-        put(name, F('semi', 30 if k != 'C' else 32), (cx, cy), col, a)
-        put(f"{sh} shot{'s' if sh != 1 else ''} · {mk} in", F('ital', 34 if k != 'C' else 40), (cx, cy + 40), WHITE, a * (1 if (sh or k == 'C') else 0.6))
+        hw = max(F('semi', 42).getlength(name), F('ital', 52).getlength('000 shots · 000 in')) / 2 + 24
+        cx = min(max(x * W, hw), W - hw); cy = y * H - 96 - (60 * sstep(TL['reveal1'] + 1.0, TL['reveal1'] + 2.3, t) if k == 'C' else 0) - (150 * sstep(TL['reveal0'], TL['reveal1'], t) if k == 'D' else 0)   # in the wide shot the doer's label rides higher so it clears the perfectionist's
+        put(name, F('semi', 40 if k != 'C' else 42), (cx, cy), col, a)
+        put(f"{sh} shot{'s' if sh != 1 else ''} · {mk} in", F('ital', 44 if k != 'C' else 52), (cx, cy + 52), WHITE, a * sstep(TL['counters'], TL['counters'] + 0.4, t) * (1 if (sh or k == 'C') else 0.6))
     halo = mask.filter(ImageFilter.GaussianBlur(12)).point(lambda v: int(v * 0.85))
     img.alpha_composite(Image.merge('RGBA', (Image.new('L', (W, H), 3), Image.new('L', (W, H), 3), Image.new('L', (W, H), 6), halo))); img.alpha_composite(lay)
     wm = Image.new('RGBA', (W, H), (0, 0, 0, 0)); wd = ImageDraw.Draw(wm); wf = F('semi', 22); xx = W / 2 - (sum(wd.textlength(ch, font=wf) for ch in 'SLOW LIGHT') + 81) / 2

@@ -148,6 +148,10 @@ const jumpOf=(k,t)=>{ const tr=lastShot(k,t); if(tr===null) return 0; const s=t-
 function camAt(t){   // behind the two near the hoop; pull back to the whole half court; then in behind #30 on his diagonal
   const near={p:V(-1.8,5.2,10.2),l:V(-1.7,1.7,-4.6)}, far={p:V(2.3,16.5,24.5),l:V(2.2,0.2,-3.0)};
   const C=LANES.C, back=C.dir.clone().negate(), close={p:V(C.x,0,C.z).addScaledVector(back,6.8).setY(3.6), l:V(C.x,0,C.z).addScaledVector(C.dir,4.6).setY(2.4)};
+  // the hook: tight on the rim as the doer's first ball clanks off it, then a fast pull back to both players; the two-shot keeps creeping in
+  const creep=sstep(TL.hookPull[1],TL.reveal0,t); near.p.add(V(0.5*creep,-0.5*creep,-1.4*creep));
+  const rim={p:V(-2.3,3.1,RZ+3.7),l:V(-0.3,3.15,RZ)}, h=sm5(sstep(TL.hookPull[0],TL.hookPull[1],t)), push=0.35*sstep(0,TL.hookPull[0],t);
+  rim.p.lerp(rim.l,0.0+push*0.25); near.p.copy(rim.p.clone().lerp(near.p,h)); near.l.copy(rim.l.clone().lerp(near.l,h));
   const u=sm5(sstep(TL.reveal0,TL.reveal1,t)); const p=near.p.clone().lerp(far.p,u), l=near.l.clone().lerp(far.l,u);
   const u2=sm5(sstep(TL.reveal1+1.0,TL.reveal1+2.3,t)); p.lerp(close.p,u2); l.lerp(close.l,u2);
   p.x+=0.12*Math.sin(t*0.25); cam.position.copy(p); cam.lookAt(l); }
