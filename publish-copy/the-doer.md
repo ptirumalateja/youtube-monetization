@@ -5,7 +5,7 @@
 | Status | v3, 30 Nov 2026: Curry fires about 160 shots, accelerating into a stream, each with its own catch, flick and swish; the perfectionist sights the hoop, hand to chin, then traces three arcs in the air (short, long, the one). v2: owner asked for Curry by name ("CURRY 30" jersey, label CURRY), accepting the risk of a likeness or trademark claim. One real-proportion court (free-throw line 1 PT, mid-range 2 PTS, 3-point arc 3 PTS, all labelled), all three shoot at the same hoop; Curry on the right wing at 45 degrees, 8.6 m out |
 | Upload file | `the-doer.mp4` (silent copy `the-doer_music-ready.mp4`), built by `tools/the-doer/` (branch `claude/the-doer`) |
 | Story | One court, one hoop. PERFECTIONIST at the free-throw line holds the ball while gold arcs flicker (calculating), then one perfect swish. DOER at mid-range just shoots: short, long, off the rim, closer, then sinking them: miss x3, in x2, miss, in x3, miss, then all in (15 shots, 10 in). The camera pulls back over the whole half court: CURRY, deep on the wing beyond the 3-point arc, fires a stream of balls; then the camera moves in behind him (CURRY 30 on his back) as his counter races past 500 |
-| Captions | "One calculates every shot." / "One just shoots." / "Same time." / "The doer, 20 years later." ... end: "He's not more talented. He's just been the doer for 20 years." + FOLLOW @SLOWLIGHTTV |
+| Captions | "One calculates every shot." / "One just shoots." / "Same time." / "The doer, 20 years later." ... end: "They call it generational talent. He calls it 20 years of never skipping practice." + FOLLOW @SLOWLIGHTTV |
 | Sound | ElevenLabs sound effects (gym tone, swishes, rim clanks, backboard, bounces, a soft clock while he calculates, a pull-back whoosh, a stream of swishes, a warm swell). No voice, no music: add a trending sound in-app if you like (use the silent copy) |
 
 ## Title (YouTube Shorts)
@@ -17,7 +17,7 @@ The doer just kept shooting. 10 baskets, and better every throw. 🏀
 
 Now give the doer 20 years.
 
-Nobody's born that good. They just never stopped shooting.
+They call it generational talent. He calls it 20 years of never skipping practice.
 
 Are you calculating or shooting right now? 👇
 

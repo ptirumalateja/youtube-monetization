@@ -1,5 +1,5 @@
 """Text layer for The Doer (Inter Medium white + Lora Italic gold; labels and live counters over each shooter's head from meta.json).
-Captions: One calculates every shot. / One just shoots. / Same time. ... end: He's not more talented. / He's just been the doer for 20 years.
+Captions: One calculates every shot. / One just shoots. / Same time. ... end: They call it generational talent. / He calls it 20 years of never skipping practice.
 All text below y 270.   python3 overlay.py still IN.jpg T OUT.jpg META"""
 import json, os, sys
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -26,9 +26,9 @@ def draw(img, t):
     put('Same time.', F('sans', 60), (W / 2, 290), WHITE, fade(TL['capC']))
     put('The doer, 20 years later.', F('ital', 66), (W / 2, 290), GOLD, fade(TL['capD']))
     c = TL['card']; card = sstep(c, c + 0.4, t)
-    put("He's not more talented.", F('sans', 58), (W / 2, 290), WHITE, card)
-    put("He's just been the doer", F('ital', 62), (W / 2, 372), GOLD, sstep(c + 0.6, c + 1.0, t))
-    put('for 20 years.', F('ital', 62), (W / 2, 446), GOLD, sstep(c + 0.6, c + 1.0, t))
+    put('They call it generational talent.', F('sans', 54), (W / 2, 290), WHITE, card)
+    put('He calls it 20 years of', F('ital', 62), (W / 2, 372), GOLD, sstep(c + 0.6, c + 1.0, t))
+    put('never skipping practice.', F('ital', 62), (W / 2, 446), GOLD, sstep(c + 0.6, c + 1.0, t))
     put('FOLLOW @SLOWLIGHTTV', F('semi', 34), (W / 2, 560), (255, 255, 255), 0.9 * sstep(c + 1.3, c + 1.6, t))
     # labels and counters over each head
     m = fm(t); labA = 1 - sstep(c - 0.3, c, t); pd = 1 - sstep(TL['reveal1'] + 0.9, TL['reveal1'] + 1.3, t)   # the two fade as we go in on #30
