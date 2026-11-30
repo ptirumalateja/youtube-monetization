@@ -70,6 +70,37 @@ const theHoop=hoop(); const hoops={D:theHoop,P:theHoop,C:theHoop};
   const m=new THREE.Mesh(new THREE.PlaneGeometry(CW,CL),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));
   m.rotation.x=-Math.PI/2; m.position.set(0,0.004,BASE+CL/2); m.renderOrder=1; scene.add(m); }
 
+// ---------------------------------------------------------------- the arena: dark stands behind the hoop, a row of warm wall lamps,
+// strands of string lights overhead. A practice gym at first (only a few lit); over the twenty years the banks switch on, one after another.
+const ARENA=[], STANDS=[];   // {obj, on: switch-on time (null = always), lo: level before}
+{ const c=document.createElement('canvas'); c.width=1024; c.height=512; const g=c.getContext('2d'); const Rn=rng(11);
+  g.fillStyle='#120b07'; g.fillRect(0,0,1024,512);
+  for(let r=0;r<26;r++){ const y=500-r*19; g.fillStyle='rgba(0,0,0,0.6)'; g.fillRect(0,y,1024,3);
+    for(let x=(r%2)*8;x<1024;x+=16){ const v=40+Rn()*30; g.fillStyle=`rgb(${v*1.3|0},${v*0.75|0},${v*0.45|0})`; g.fillRect(x,y-12,11,10); } }
+  for(const x of [200,512,824]){ g.fillStyle='rgba(0,0,0,0.75)'; g.fillRect(x-10,0,20,512); }   // aisles
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.wrapS=THREE.RepeatWrapping; t.repeat.set(2,1);
+  const st=new THREE.Mesh(new THREE.PlaneGeometry(48,13),new THREE.MeshStandardMaterial({map:t,roughness:0.9,color:0x9a8070,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0.35}));
+  st.position.set(0,4.6,-15.5); st.rotation.x=-0.62; scene.add(st); STANDS.push(st);
+  // a wide arc of stands round the sides too, darker
+  for(const sx of [-1,1]){ const m=st.clone(); m.material=st.material.clone(); m.material.color.multiplyScalar(0.6); m.position.set(sx*21,5.2,-4); m.rotation.set(0,-sx*1.15,0); m.rotateX(-0.62); scene.add(m); STANDS.push(m); } }
+const glowTex=(()=>{ const c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'); const gr=g.createRadialGradient(32,32,0,32,32,32);
+  gr.addColorStop(0,'rgba(255,240,210,1)'); gr.addColorStop(0.25,'rgba(255,190,110,0.8)'); gr.addColorStop(1,'rgba(255,150,60,0)'); g.fillStyle=gr; g.fillRect(0,0,64,64); return new THREE.CanvasTexture(c); })();
+const lightPts=(pts,size,col=0xffc27a)=>{ const geo=new THREE.BufferGeometry().setFromPoints(pts);
+  const m=new THREE.Points(geo,new THREE.PointsMaterial({map:glowTex,color:col,size,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));
+  m.frustumCulled=false; scene.add(m); return m; };
+{ // wall lamps along the top of the stands, in four banks
+  const banks=[[-20,-10],[10,20],[-10,0],[0,10]];
+  banks.forEach(([a,b],j)=>{ const pts=[]; for(let x=a+1.25;x<b;x+=2.5) pts.push(V(x,7.4,-19.6)); ARENA.push({obj:lightPts(pts,1.9),on:j<2?null:TL.years[0]+0.15+j*0.12,lo:0.0}); });
+  // string lights: sagging strands across the roof; two lit from the start, the rest switch on through the twenty years
+  const strands=[]; for(let j=0;j<8;j++){ const z=-17+j*2.6, y=9.4-0.15*j, sag=1.2+0.2*(j%3); const pts=[];
+    for(let i=0;i<=90;i++){ const u=i/90, x=-22+44*u; pts.push(V(x,y-sag*4*u*(1-u)+0.15*Math.sin(u*40+j),z+1.2*Math.sin(u*Math.PI*2+j))); } strands.push(pts); }
+  const order=[0,1,5,3,7,2,6,4];
+  strands.forEach((pts,j)=>{ const r=order.indexOf(j); ARENA.push({obj:lightPts(pts,0.5),on:r<2?null:TL.years[0]+(r-2)*(TL.years[1]-0.3-TL.years[0])/6,lo:0.0}); }); }
+// the big stage: a warm wash over the whole court that comes up with the lights
+const wash=new THREE.SpotLight(0xffb870,0,0,0.9,0.9,1.4); wash.position.set(1,16,4); wash.target.position.set(1,0,-4); scene.add(wash,wash.target);
+const arenaAt=t=>{ ARENA.forEach(o=>{ const on=o.on===null?1:sstep(o.on,o.on+0.12,t); o.obj.material.opacity=0.85*(o.lo+(1-o.lo)*on)*(o.on===null?0.75+0.25*sstep(TL.years[0],TL.years[1],t):1); });
+  wash.intensity=90*sstep(TL.years[0],TL.reveal1+0.3,t); const e=sstep(TL.years[0],TL.reveal1+0.3,t); STANDS.forEach(m=>m.material.emissiveIntensity=0.3+0.5*e); };
+
 // ---------------------------------------------------------------- figures (C wears a red jersey with 30)
 const R=SLD.createRig(scene); const P0=R.P0;
 const fig={D:R.makeFig(PAL.CREAM,'d',{rim:0.2,lift:0.04}),P:R.makeFig(PAL.CREAM,'p',{rim:0.2,lift:0.04}),C:R.makeFig(PAL.CREAM,'c',{rim:0.3,lift:0.1})};
@@ -179,7 +210,7 @@ function setT(t){
       if(j<5){ const pair=w<0?-1:[[0,1],[2,3],[4,2]][w]; if(pair!==-1&&pair.includes(j)){ const on=0.5+0.5*Math.sin(t*7.0+j*2.1); o=0.65*aim*on*on; } }
       else o=0.95*sstep(AIMS[2][0]+0.4,AIMS[2][1],t)*(1-sstep(TL.perfRelease+0.2,TL.perfRelease+0.6,t));
       m.material.opacity=o; }); }
-  camAt(t); S.tick(t,0.0);
+  arenaAt(t); camAt(t); S.tick(t,0.0);
   LAST={J}; return {J}; }
 
 const acc=document.createElement('canvas'); acc.width=W; acc.height=H; const actx=acc.getContext('2d');

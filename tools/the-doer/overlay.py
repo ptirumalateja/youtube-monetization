@@ -46,10 +46,10 @@ def draw(img, t):
         sh, mk = m[k + 'n']
         if k == 'C':   # time-lapse counter: what you see is a slice of the thousands
             frac = sh / max(1, META['events']['proTotal']); sh = round(frac * TL['proShown']); mk = sh - (sh // 23)
-        hw = max(F('semi', 42).getlength(name), F('ital', 52).getlength('000 shots · 000 in')) / 2 + 24
-        cx = min(max(x * W, hw), W - hw); cy = y * H - 96 - (60 * sstep(TL['reveal1'] + 1.0, TL['reveal1'] + 2.3, t) if k == 'C' else 0) - (150 * sstep(TL['reveal0'], TL['reveal1'], t) if k == 'D' else 0)   # in the wide shot the doer's label rides higher so it clears the perfectionist's
-        put(name, F('semi', 40 if k != 'C' else 42), (cx, cy), col, a)
-        put(f"{sh} shot{'s' if sh != 1 else ''} · {mk} in", F('ital', 44 if k != 'C' else 52), (cx, cy + 52), WHITE, a * sstep(TL['counters'], TL['counters'] + 0.4, t) * (1 if (sh or k == 'C') else 0.6))
+        hw = max(F('semi', 54).getlength(name), F('ital', 44).getlength('000 shots · 000 in')) / 2 + 24
+        cx = min(max(x * W, hw), W - hw); cy = y * H - 104 - (60 * sstep(TL['reveal1'] + 1.0, TL['reveal1'] + 2.3, t) if k == 'C' else 0) - (150 * sstep(TL['reveal0'], TL['reveal1'], t) if k == 'D' else 0)   # in the wide shot the doer's label rides higher so it clears the perfectionist's
+        put(name, F('semi', 50 if k != 'C' else 54), (cx, cy), col, a)
+        put(f"{sh} shot{'s' if sh != 1 else ''} · {mk} in", F('ital', 36 if k != 'C' else 44), (cx, cy + 62), DIM, 0.8 * a * sstep(TL['counters'], TL['counters'] + 0.4, t) * (1 if (sh or k == 'C') else 0.6))
     halo = mask.filter(ImageFilter.GaussianBlur(12)).point(lambda v: int(v * 0.85))
     img.alpha_composite(Image.merge('RGBA', (Image.new('L', (W, H), 3), Image.new('L', (W, H), 3), Image.new('L', (W, H), 6), halo))); img.alpha_composite(lay)
     wm = Image.new('RGBA', (W, H), (0, 0, 0, 0)); wd = ImageDraw.Draw(wm); wf = F('semi', 22); xx = W / 2 - (sum(wd.textlength(ch, font=wf) for ch in 'SLOW LIGHT') + 81) / 2

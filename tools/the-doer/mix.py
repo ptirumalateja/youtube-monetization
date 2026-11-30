@@ -57,6 +57,11 @@ for f in range(int(y0 * TL['fps']), int(y1 * TL['fps'])):
     tt = f / TL['fps']; u = min(1, max(0, (tt - y0) / (y1 - 0.3 - y0))); n = max(1, min(20, 1 + int(19 * u ** 0.6 + 1e-6)))
     if n != prev: tick(tt, 1500 + 60 * n, 0.5); prev = n
 place('whoosh', TL['years'][1] - 0.25, 0.4, fi=0.05, fo=0.5)
+# the arena wakes up: a clunk as each bank of lights comes on, a boom as twenty years land, then the crowd
+y0, y1 = TL['years']; ons = [y0 + 0.15 + j * 0.12 for j in (2, 3)] + [y0 + r * (y1 - 0.3 - y0) / 6 for r in range(6)]
+for i, ton in enumerate(sorted(ons)): put(pitched('clunk', 0.9 + 0.05 * i), ton, 0.32, -0.3 + 0.08 * i)
+place('boom', y1 - 0.02, 0.85, fi=0.003, fo=1.0)
+place('crowd', y1 - 0.3, 0.38, dur=TL['card'] - y1 + 1.2, fi=0.8, fo=1.0)
 place('whoosh', TL['reveal0'] - 0.1, 0.6, fi=0.1, fo=0.6)
 place('swell', TL['card'] - 0.2, 0.75, fi=0.4, fo=1.2)
 place('swell', TL['card'] + 1.6, 0.4, fi=0.3, fo=1.0)   # lifts under '...of never skipping practice.'
