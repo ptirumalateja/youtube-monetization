@@ -99,7 +99,9 @@ function ballAt(i,t){ const [k,tr,err]=SHOTS[i], L=LANES[k], R0=releaseOf(k), T=
   if(a<tf){ const u=a/tf, apex=1.25+0.12*R0.distanceTo(T); return R0.clone().lerp(T,u).add(V(0,apex*4*u*(1-u),0)); }
   // after the rim: makes drop through the net; short ones bounce off the front of the rim back toward the shooter; long ones off the backboard
   const b=a-tf; let p=T.clone(), v;
-  const side=((i*7)%5-2)*0.12, d=L.dir, pr=V(-d.z,0,d.x); if(Math.abs(err)<0.05) v=pr.clone().multiplyScalar(side).addScaledVector(d,-0.25).setY(-1.2); else if(err<0) v=pr.clone().multiplyScalar(0.4*Math.sign(side+0.01)).addScaledVector(d,-1.6).setY(1.6); else v=pr.clone().multiplyScalar(-0.5*Math.sign(side+0.01)).addScaledVector(d,err>0.3?-2.2:-1.1).setY(1.0);
+  const side=((i*7)%5-2)*0.12, d=L.dir, pr=V(-d.z,0,d.x);
+  if(k==='C'&&Math.abs(err)<0.05){ const a=i*2.399, sp=1.2+1.6*((i*0.618)%1); v=V(Math.cos(a)*sp,-1.0,Math.sin(a)*sp); }   // his makes scatter off the floor in every direction (balls don't collide, so a straight drop stacked them into a tower)
+  else if(Math.abs(err)<0.05) v=pr.clone().multiplyScalar(side).addScaledVector(d,-0.25).setY(-1.2); else if(err<0) v=pr.clone().multiplyScalar(0.4*Math.sign(side+0.01)).addScaledVector(d,-1.6).setY(1.6); else v=pr.clone().multiplyScalar(-0.5*Math.sign(side+0.01)).addScaledVector(d,err>0.3?-2.2:-1.1).setY(1.0);
   // gravity with floor bounces (restitution 0.55), then roll; at most 5 s
   let y=p.y, vy=v.y, x=p.x, z=p.z, tt=0, dt=1/120; while(tt<b&&tt<5){ vy-=9.8*dt; y+=vy*dt; x+=v.x*dt; z+=v.z*dt; if(y<BALL_R){ y=BALL_R; vy=-vy*0.55; v.x*=0.8; v.z*=0.8; } tt+=dt; }
   return V(x,y,z); }
@@ -161,8 +163,8 @@ function setT(t){
   let n=0; const handBall=(k,Jk)=>Jk.hL.clone().lerp(Jk.hR,0.5).add(V(0,0.06,0)).addScaledVector(LANES[k].dir,0.08);
   for(let i=0;i<SHOTS.length;i++){ const [k,tr]=SHOTS[i]; let p=ballAt(i,t);
     if(!p){ const prev=SHOTS.filter(s=>s[0]===k&&s[1]<tr).pop(); const inHand=k==='P'?true:(prev?t>prev[1]+0.05:t>(k==='C'?TL.pro0-1.0:0)); if(!inHand||(k==='C'&&showC<0.05)) continue; p=handBall(k,J[k]); }
-    const age=t-tr, fade=k==='C'&&age>2.2?0:1; if(!fade) continue;
-    Q.setFromAxisAngle(V(0,0,1),-age*9); M4.compose(p,Q,V(1,1,1)); balls.setMatrixAt(n++,M4); }
+    const age=t-tr, life=flightOf('C')+1.3, fade=k==='C'?1-sstep(life-0.35,life,age):1; if(fade<=0.01) continue;   // his balls bounce away and shrink out of sight
+    Q.setFromAxisAngle(V(0,0,1),-age*9); M4.compose(p,Q,V(fade,fade,fade)); balls.setMatrixAt(n++,M4); }
   for(;n<balls.count;n++){ M4.makeScale(0,0,0); balls.setMatrixAt(n,M4); } balls.instanceMatrix.needsUpdate=true;
   // nets swish when a make drops through
   for(const k of ['D']){ let sw=0; for(let i=0;i<SHOTS.length;i++){ const s=SHOTS[i]; if(Math.abs(s[2])>=0.05) continue; const b=t-s[1]-flightOf(s[0]); if(b>0&&b<0.4) sw=Math.max(sw,Math.sin(Math.PI*b/0.4)); }
