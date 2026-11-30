@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | v4 30 Nov 2026: 22 s; opening now has the car driving in and braking at the gate, then the plane flying in; v3 ending kept (no gratitude or praying words). Awaiting final OK |
-| Upload file | `final-reels/school-gate-wishes/school-gate-wishes-v4.mp4` (silent copy: `school-gate-wishes-v4_silent.mp4`) |
-| Length | 22 s |
+| Status | v5 30 Nov 2026: 18 s re-cut from Meta AI review (opens on car + plane with the first wish, cascading shorter wishes 2.6/2.2/1.8/1.6/2.2 s, end card: only the tea-stall boy lit, huge gold "IF ONLY." held 3 s). School version chosen over the office one. Awaiting final OK |
+| Upload file | `final-reels/school-gate-wishes/school-gate-wishes-v5.mp4` (silent copy: `school-gate-wishes-v5_silent.mp4`) |
+| Length | 18 s |
 | Voice | None. SFX only, no music (add trending audio in-app) |
 | Format | Teja's red light ref (queue, gold gaze lines, mono wish captions, pull back) in Slow Light light style |
 | Source | `tools/school-gate/` on branch `claude/project-thread-egkzmq` |
