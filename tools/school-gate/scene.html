@@ -9,7 +9,7 @@ canvas{display:block}
 <script>
 // "Everyone at this school gate wanted someone else's life."
 // Format of the red-light ref (queue, gold gaze lines, mono captions, pull back), Slow Light light theme.
-const DURATION = 24.0; window.DURATION = DURATION;
+const DURATION = 22.0; window.DURATION = DURATION;
 const c = document.getElementById('c'), ctx = c.getContext('2d');
 const W = 1080, H = 1920;
 const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
@@ -28,7 +28,7 @@ function mix(a,b,u){const A=hex(a),B=hex(b);return `rgb(${A.map((v,i)=>Math.roun
 // ---------- timeline ----------
 // shots: [start, end, camX, scale]
 const SHOTS=[
-  {t0:0.0, t1:4.4, x:640, s:1.3},
+  {t0:0.0, t1:4.4, x:690, s:1.3},
   {t0:5.0, t1:7.4, x:125, s:1.3},
   {t0:8.0, t1:10.4,x:-320,s:1.3},
   {t0:11.0,t1:13.2,x:-697,s:1.7},
@@ -72,7 +72,7 @@ const G={
 };
 
 // ---------- world layout ----------
-const X={gate:985, suv:530, auto:-60, bike:-505, walk:-820, tea:-1040, stall:-1185};
+const X={gate:985, suv:590, auto:-60, bike:-505, walk:-820, tea:-1040, stall:-1185};
 
 // ---------- primitives (world coords, y up = negative) ----------
 let LW=1; // pixel compensation: lineWidth in world units = px / scale
@@ -129,10 +129,13 @@ function wheel(x,y,r,col,fill,rot){
   ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.stroke();
   ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(x,y,r*0.55,0,7);ctx.stroke();
   ctx.beginPath();ctx.arc(x,y,r*0.16,0,7);ctx.stroke();
+  if(rot!==undefined){for(let k=0;k<3;k++){const a=rot+k*2.094;line([[x+Math.cos(a)*r*0.18,y+Math.sin(a)*r*0.18],[x+Math.cos(a)*r*0.52,y+Math.sin(a)*r*0.52]],2.4,col);}}
 }
 function suv(cx,t){
   const g=G.suv(t), col=inkCol(g), fil=fillCol(g);
   ctx.save();ctx.translate(cx,0);
+  ctx.translate(200,-40);ctx.rotate(SUVDIP());ctx.translate(-200,40);
+  const ROT=(560-SUVOFF())/37;
   // occupants first (behind glass tint)
   const fg=G.fSUV(t);
   // body
@@ -169,7 +172,7 @@ function suv(cx,t){
   line([[-70,-100],[-48,-100]],3,col); line([[28,-100],[50,-100]],3,col);
   line([[230,-94],[252,-90]],5,col); // headlight
   line([[-258,-92],[-246,-94]],5,mix('#c0504a',GOLD,g));
-  wheel(162,-40,37,col,fil); wheel(-162,-40,37,col,fil);
+  wheel(162,-40,37,col,fil,ROT); wheel(-162,-40,37,col,fil,ROT);
   ctx.restore();
 }
 function auto(cx,t){
@@ -350,9 +353,10 @@ function gate(cx,t){
 }
 function plane(t){
   // flies left -> right high above SUV; world coords relative to camera at shot 1
-  const u=t/4.8;
-  const x=lerp(340,1000,u), y=-400-Math.sin(u*3)*8;
-  const vis=(t<0.01?1:1)*(1-fade(t,4.9,5.2))*(t<ALLG?1:0);
+  const r=REAL; if(r<0.95) return null;
+  const u=(r-0.95)/4.0;
+  const x=lerp(130,1060,u), y=-400-Math.sin(u*3)*8;
+  const vis=(1-fade(r,4.55,4.95))*(t<ALLG?1:0);
   if(vis<=0) return null;
   ctx.save();ctx.globalAlpha=vis;ctx.translate(x,y);
   glowOn(1);
@@ -385,14 +389,14 @@ function gaze(t,t0,a,b){
 let CAM={x:0,s:1,gy:1250};
 function drawWorld(t){
   gate(X.gate,t);
-  suv(X.suv,t);
+  suv(X.suv-SUVOFF(),t);
   auto(X.auto,t);
   bikeKid(X.bike,t);
   walkKid(X.walk,t);
   teaStall(X.stall,X.tea,t);
   const pl=plane(t);
   // gaze: source head -> target
-  if(pl) gaze(t,0.1,[X.suv-58,-148],pl);
+  if(pl) gazeR(REAL,1.45,[X.suv-58,-148],pl);
   gaze(t,5.15,[X.auto-58,-160],[X.suv-140,-150]);
   gaze(t,8.15,[X.bike+26,-232],[X.auto-150,-170]);
   gaze(t,11.15,[X.walk+5,-178],[X.bike-30,-150]);
@@ -408,7 +412,23 @@ function background(t){
   sg.addColorStop(0,`rgba(255,214,140,${sb})`);sg.addColorStop(1,'rgba(255,214,140,0)');
   ctx.fillStyle=sg;ctx.fillRect(0,0,W,H);
 }
-function renderFrame(t){
+// new 22 s timeline -> original story time (piecewise linear)
+const WARP=[[0,0],[2.05,1.75],[4.6,4.4],[5.1,5.0],[7.3,7.4],[7.8,8.0],[10.0,10.4],[10.5,11.0],[12.5,13.2],[13.0,13.8],[15.6,16.6],[16.6,17.3],[17.0,18.35],[22,24]];
+function warp(t){for(let i=0;i<WARP.length-1;i++){const [a,A]=WARP[i],[b,B]=WARP[i+1];if(t<=b)return A+(B-A)*(t-a)/(b-a);}return 24;}
+let REAL=0;
+// car drives in from the left and brakes at the gate (0 - 1.3 s)
+function SUVOFF(){const u=clamp(REAL/1.15);return Math.pow(1-u,2.2)*560;}
+function SUVDIP(){const d=REAL-1.15;return d<0?0:Math.sin(d*9)*Math.exp(-d*5)*0.035;}
+function gazeR(r,t0,a,b){ // gaze driven by real time
+  const u=ease((r-t0)/0.4); if(u<=0) return;
+  const e=[lerp(a[0],b[0],u),lerp(a[1],b[1],u)];
+  ctx.save();ctx.setLineDash([5/CAM.s*1.6,9/CAM.s*1.6]);ctx.lineDashOffset=-r*30/CAM.s;
+  ctx.strokeStyle=GOLD_T;ctx.lineWidth=2.6/CAM.s*1.25;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(e[0],e[1]);ctx.stroke();ctx.setLineDash([]);
+  ctx.fillStyle=GOLD_T;ctx.beginPath();ctx.arc(a[0],a[1],3/CAM.s*1.3,0,7);ctx.fill();ctx.restore();
+}
+function renderFrame(tReal){
+  REAL=tReal; const t=warp(tReal);
   CAM=cam(t);
   ctx.setTransform(1,0,0,1,0,0);
   background(t);

@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| Status | v3 30 Nov 2026: closing lines "Someone out there would give anything for the life you're tired of." + "To someone, your life is their 'if only.'" (no gratitude or praying words, per Teja). Awaiting final OK |
-| Upload file | `final-reels/school-gate-wishes/school-gate-wishes-v3.mp4` (silent copy: `school-gate-wishes-v3_silent.mp4`) |
-| Length | 24 s |
+| Status | v4 30 Nov 2026: 22 s; opening now has the car driving in and braking at the gate, then the plane flying in; v3 ending kept (no gratitude or praying words). Awaiting final OK |
+| Upload file | `final-reels/school-gate-wishes/school-gate-wishes-v4.mp4` (silent copy: `school-gate-wishes-v4_silent.mp4`) |
+| Length | 22 s |
 | Voice | None. SFX only, no music (add trending audio in-app) |
 | Format | Teja's red light ref (queue, gold gaze lines, mono wish captions, pull back) in Slow Light light style |
 | Source | `tools/school-gate/` on branch `claude/project-thread-egkzmq` |
