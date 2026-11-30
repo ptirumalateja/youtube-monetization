@@ -1,0 +1,10 @@
+{
+ "_comment": "The Doer. Times in seconds. scene.js, overlay.py and mix.py read these.",
+ "duration": 15.0, "fps": 30,
+ "perfRelease": 5.5,
+ "doer0": 0.8, "doerGap": 0.38,
+ "doerErr": [-0.75, 0.6, -0.45, 0.4, -0.25, 0.0, 0.22, 0.0, 0.0, 0.0, -0.14, 0.0, 0.0, 0.12, 0.0],
+ "reveal0": 7.0, "reveal1": 8.4, "pro0": 8.3, "pro1": 11.6, "proShown": 512,
+ "capA": [0.3, 2.7], "capB": [2.9, 5.3], "capC": [6.5, 8.1],
+ "card": 11.9
+}
