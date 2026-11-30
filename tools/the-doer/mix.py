@@ -20,16 +20,31 @@ def place(n, t, g, dur=None, fi=0.005, fo=0.2, pan=0.0):
 gym = load('gym'); gym = np.tile(gym, (N // len(gym) + 1, 1))[:N]; mix += gym * 0.3
 # shots (same schedule as scene.js)
 shots = [('P', TL['perfRelease'], 0.0)] + [('D', TL['doer0'] + i * TL['doerGap'], e) for i, e in enumerate(TL['doerErr'])]
-pro = []; t, gap, k = TL['pro0'], 0.42, 0
-while t < TL['pro1']: pro.append(t); t += gap; gap = max(0.045, gap * 0.86); k += 1
+pro = []; t, gap, k = TL['pro0'], 0.3, 0
+while t < TL['pro1']: pro.append(t); t += gap; gap = max(0.012, gap * 0.82); k += 1
 fl = {'P': 0.82, 'D': 0.82, 'C': 1.05}; pan = {'P': -0.35, 'D': 0.35, 'C': 0.5}
 for kk, tr, e in shots:
     ta = tr + fl[kk]
     if abs(e) < 0.05: place('swish', ta - 0.05, 0.8, pan=pan[kk]); place('bounce', ta + 0.35, 0.3, dur=1.0, pan=pan[kk])
     elif e < 0: place('rim', ta - 0.03, 0.7, pan=pan[kk]); place('bounce', ta + 0.5, 0.35, dur=1.2, pan=pan[kk])
     else: place('board', ta - 0.03, 0.7, pan=pan[kk]); place('bounce', ta + 0.6, 0.35, dur=1.2, pan=pan[kk])
-for i, tr in enumerate(pro[:9]): place('swish', tr + fl['C'] - 0.05, 0.6, pan=0.5)
-place('rapid', pro[9] + fl['C'] - 0.1, 0.75, dur=TL['pro1'] + fl['C'] - pro[9], fi=0.3, fo=0.4, pan=0.4)
+# Curry: every shot gets its own catch, release flick and swish (pitch and level varied), thinning as they pile up; a riser under the acceleration
+def pitched(n, rate):
+    x = load(n); m = len(x); idx = np.arange(0, m - 1, rate); i0 = idx.astype(int); f = (idx - i0)[:, None]
+    return x[i0] * (1 - f) + x[np.minimum(i0 + 1, m - 1)] * f
+def put(x, t, g, p=0.0):
+    x = x.copy(); x[:, 0] *= 1 - max(0, p); x[:, 1] *= 1 + min(0, p); i0 = int(t * SR); k = min(len(x), N - i0)
+    if k > 0 and i0 >= 0: mix[i0:i0 + k] += x[:k] * g
+rng = np.random.default_rng(3)
+for i, tr in enumerate(pro):
+    gap = (pro[i + 1] - tr) if i + 1 < len(pro) else 0.02; dens = min(1.0, (gap / 0.25) ** 0.6)
+    r = 0.92 + 0.16 * rng.random(); p = 0.35 + 0.3 * rng.random()
+    if gap > 0.06: put(pitched('catch', r), tr - 0.12, 0.35 * dens, p)
+    put(pitched('flick', r), tr - 0.02, 0.45 * dens + 0.08, p)
+    if i % 31 != 17: put(pitched('swish2' if i % 2 else 'swish', r), tr + fl['C'] - 0.05, 0.6 * dens + 0.12, p)
+    else: put(pitched('rim', r), tr + fl['C'] - 0.03, 0.4, p)
+place('riser', TL['pro0'] + 0.3, 0.55, dur=TL['pro1'] - TL['pro0'] - 0.1, fi=0.4, fo=0.3, pan=0.3)
+place('rapid', pro[0] + 1.6, 0.45, dur=TL['pro1'] + fl['C'] - pro[0] - 1.6, fi=0.6, fo=0.4, pan=0.4)
 place('tick', 0.8, 0.35, dur=TL['perfRelease'] - 0.8, fi=0.4, fo=0.4, pan=-0.35)
 place('whoosh', TL['reveal0'] - 0.1, 0.6, fi=0.1, fo=0.6)
 place('swell', TL['card'] - 0.2, 0.75, fi=0.4, fo=1.2)
