@@ -96,6 +96,32 @@ const lightPts=(pts,size,col=0xffc27a)=>{ const geo=new THREE.BufferGeometry().s
     for(let i=0;i<=90;i++){ const u=i/90, x=-22+44*u; pts.push(V(x,y-sag*4*u*(1-u)+0.15*Math.sin(u*40+j),z+1.2*Math.sin(u*Math.PI*2+j))); } strands.push(pts); }
   const order=[0,1,5,3,7,2,6,4];
   strands.forEach((pts,j)=>{ const r=order.indexOf(j); ARENA.push({obj:lightPts(pts,0.5),on:r<2?null:TL.years[0]+(r-2)*(TL.years[1]-0.3-TL.years[0])/6,lo:0.0}); }); }
+// the crowd: empty seats while they practise; over the twenty years the stands fill, section by section, and phones light up for #30
+const CROWD=[];
+{ const Rn=rng(21); const geo=(()=>{ const h=new THREE.SphereGeometry(0.16,8,6).toNonIndexed(); h.translate(0,0.62,0); const b=new THREE.CylinderGeometry(0.17,0.22,0.5,8).toNonIndexed(); b.translate(0,0.25,0);
+    const pos=new Float32Array(h.attributes.position.count*3+b.attributes.position.count*3); pos.set(h.attributes.position.array,0); pos.set(b.attributes.position.array,h.attributes.position.count*3);
+    const nor=new Float32Array(pos.length); nor.set(h.attributes.normal.array,0); nor.set(b.attributes.normal.array,h.attributes.normal.count*3);
+    const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(pos,3)); g.setAttribute('normal',new THREE.BufferAttribute(nor,3)); return g; })();
+  const seats=[]; STANDS.forEach((st,si)=>{ st.updateMatrixWorld(); for(let v=-6.0;v<6.2;v+=0.5) for(let u=-23.5;u<23.5;u+=0.46){ if(Math.abs(((u+24)%15.5)-7.75)>7.3) continue;   // aisles
+      const w=st.localToWorld(V(u+(Rn()-0.5)*0.12,v,0.05)); if(w.y<0.4) continue; seats.push({p:w,si,u,v,r:Rn()}); } });
+  const n=seats.length; const mat=SLD.rimify(new THREE.MeshStandardMaterial({color:0x8a7260,roughness:0.85,emissive:0x2a1a10}),0xffd8b0,0.15,'crowd');
+  const im=new THREE.InstancedMesh(geo,mat,n); im.frustumCulled=false; scene.add(im);
+  // when each seat fills: the middle section behind the hoop first, outward from the court; a few early fans before year 1
+  const [y0,y1]=TL.years; seats.forEach(sd=>{ const centre=sd.si===0?0:0.35, out=Math.min(1,Math.abs(sd.u)/24)*0.4, up=(sd.v+6)/12*0.25;
+    sd.on=sd.r<0.015?-1:y0+(y1+1.4-y0)*Math.min(1,centre+out+up+0.3*sd.r); sd.c=new THREE.Color().setHSL(0.06+0.05*sd.r,0.25+0.3*sd.r,0.32+0.25*((sd.r*7.3)%1)); }); seats.forEach((sd,i)=>im.setColorAt(i,sd.c));
+  CROWD.push({im,seats});
+  // phone flashes: a few hundred seats twinkle once he is shooting
+  const fl=seats.filter((_,i)=>i%9===4); const fgeo=new THREE.BufferGeometry().setFromPoints(fl.map(sd=>sd.p.clone().add(V(0,0.9,0.1))));
+  const fa=new Float32Array(fl.length); fgeo.setAttribute('a',new THREE.BufferAttribute(fa,1));
+  const fm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false,uniforms:{tex:{value:null}},
+    vertexShader:'attribute float a; varying float va; void main(){ va=a; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=a*900.0/-mv.z; gl_Position=projectionMatrix*mv; }',
+    fragmentShader:'varying float va; void main(){ float d=length(gl_PointCoord-0.5); float g=smoothstep(0.5,0.0,d); gl_FragColor=vec4(vec3(1.0,0.97,0.9)*g*g,g*g*min(1.0,va*4.0)); }'});
+  const fp=new THREE.Points(fgeo,fm); fp.frustumCulled=false; scene.add(fp); S.NOREFL.push(fp); CROWD.push({fl,fa,fgeo}); }
+const crowdAt=t=>{ const {im,seats}=CROWD[0]; const M=new THREE.Matrix4();
+  seats.forEach((sd,i)=>{ const a=sd.on<0?1:sstep(sd.on,sd.on+0.25,t); const bob=a>0.99&&t>TL.years[1]?0.06*Math.max(0,Math.sin(t*9+sd.r*40)):0;
+    M.makeScale(a,a,a); M.setPosition(sd.p.x,sd.p.y+bob-(1-a)*0.3,sd.p.z); im.setMatrixAt(i,M); }); im.instanceMatrix.needsUpdate=true;
+  const {fl,fa,fgeo}=CROWD[1]; const on=sstep(TL.reveal1+0.6,TL.reveal1+1.4,t)*(1-sstep(TL.card+0.3,TL.card+1.2,t));
+  fl.forEach((sd,i)=>{ const ph=((t*0.9+sd.r*13.7)%1); fa[i]=on*(ph<0.12?Math.sin(Math.PI*ph/0.12):0)*0.35; }); fgeo.attributes.a.needsUpdate=true; };
 // the big stage: a warm wash over the whole court that comes up with the lights
 const wash=new THREE.SpotLight(0xffb870,0,0,0.9,0.9,1.4); wash.position.set(1,16,4); wash.target.position.set(1,0,-4); scene.add(wash,wash.target);
 const arenaAt=t=>{ ARENA.forEach(o=>{ const on=o.on===null?1:sstep(o.on,o.on+0.12,t); o.obj.material.opacity=0.85*(o.lo+(1-o.lo)*on)*(o.on===null?0.75+0.25*sstep(TL.years[0],TL.years[1],t):1); });
@@ -210,7 +236,7 @@ function setT(t){
       if(j<5){ const pair=w<0?-1:[[0,1],[2,3],[4,2]][w]; if(pair!==-1&&pair.includes(j)){ const on=0.5+0.5*Math.sin(t*7.0+j*2.1); o=0.65*aim*on*on; } }
       else o=0.95*sstep(AIMS[2][0]+0.4,AIMS[2][1],t)*(1-sstep(TL.perfRelease+0.2,TL.perfRelease+0.6,t));
       m.material.opacity=o; }); }
-  arenaAt(t); camAt(t); S.tick(t,0.0);
+  arenaAt(t); crowdAt(t); camAt(t); S.tick(t,0.0);
   LAST={J}; return {J}; }
 
 const acc=document.createElement('canvas'); acc.width=W; acc.height=H; const actx=acc.getContext('2d');

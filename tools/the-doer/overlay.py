@@ -34,6 +34,12 @@ def draw(img, t):
         n = year_at(t); put(f"{n} year{'s' if n != 1 else ''}", F('semi', 84), (W / 2, 280), WHITE, ay)
     put('The doer, 20 years later.', F('ital', 66), (W / 2, 290), GOLD, fade(TL['capD']))
     c = TL['card']; card = sstep(c, c + 0.4, t)
+    # his real career number (NBA 3-pointers made), rolling up as he shoots, then held: 4,000+
+    s0, s1 = TL['stat']; ast = sstep(s0, s0 + 0.3, t) * (1 - sstep(s1 - 0.3, s1, t))
+    if ast > 0:
+        u = sstep(s0, s1 - 0.7, t); n = int(4000 * u ** 0.8)
+        put(TL['statText'] if u >= 0.999 else f'{n:,}', F('semi', 120), (W / 2, 392), GOLD, ast)
+        put('3-pointers made in the NBA', F('sans', 40), (W / 2, 530), WHITE, ast * sstep(s0 + 0.2, s0 + 0.5, t))
     put('They call it generational talent.', F('sans', 54), (W / 2, 290), WHITE, card)
     put('He calls it 20 years\u2026', F('ital', 64), (W / 2, 374), GOLD, sstep(c + 0.9, c + 1.3, t))
     put('\u2026of never skipping practice.', F('ital', 64), (W / 2, 458), GOLD, sstep(c + 1.7, c + 2.1, t))
@@ -44,12 +50,10 @@ def draw(img, t):
         x, y, vis = m[k]; a *= labA * sstep(TL['labels'], TL['labels'] + 0.4, t) * (pd if k != 'C' else 1)
         if not vis or a <= 0: continue
         sh, mk = m[k + 'n']
-        if k == 'C':   # time-lapse counter: what you see is a slice of the thousands
-            frac = sh / max(1, META['events']['proTotal']); sh = round(frac * TL['proShown']); mk = sh - (sh // 23)
         hw = max(F('semi', 54).getlength(name), F('ital', 44).getlength('000 shots · 000 in')) / 2 + 24
         cx = min(max(x * W, hw), W - hw); cy = y * H - 104 - (60 * sstep(TL['reveal1'] + 1.0, TL['reveal1'] + 2.3, t) if k == 'C' else 0) - (150 * sstep(TL['reveal0'], TL['reveal1'], t) if k == 'D' else 0)   # in the wide shot the doer's label rides higher so it clears the perfectionist's
         put(name, F('semi', 50 if k != 'C' else 54), (cx, cy), col, a)
-        put(f"{sh} shot{'s' if sh != 1 else ''} · {mk} in", F('ital', 36 if k != 'C' else 44), (cx, cy + 62), DIM, 0.8 * a * sstep(TL['counters'], TL['counters'] + 0.4, t) * (1 if (sh or k == 'C') else 0.6))
+        if k != 'C': put(f"{sh} shot{'s' if sh != 1 else ''} · {mk} in", F('ital', 36 if k != 'C' else 44), (cx, cy + 62), DIM, 0.8 * a * sstep(TL['counters'], TL['counters'] + 0.4, t) * (1 if (sh or k == 'C') else 0.6))
     halo = mask.filter(ImageFilter.GaussianBlur(12)).point(lambda v: int(v * 0.85))
     img.alpha_composite(Image.merge('RGBA', (Image.new('L', (W, H), 3), Image.new('L', (W, H), 3), Image.new('L', (W, H), 6), halo))); img.alpha_composite(lay)
     wm = Image.new('RGBA', (W, H), (0, 0, 0, 0)); wd = ImageDraw.Draw(wm); wf = F('semi', 22); xx = W / 2 - (sum(wd.textlength(ch, font=wf) for ch in 'SLOW LIGHT') + 81) / 2
