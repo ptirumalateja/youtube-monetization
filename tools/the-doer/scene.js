@@ -114,23 +114,15 @@ balls.castShadow=true; balls.frustumCulled=false; scene.add(balls);
 const M4=new THREE.Matrix4(), Q=new THREE.Quaternion();
 // the calculating arcs: dotted gold parabolas around the perfectionist's shot, flickering through options
 const arcU={uA:{value:0}};
-const TRACE=[[2.7,3.3,-0.55],[3.4,4.0,0.45],[4.1,4.8,0]];   // [start, end, error at the rim]: too short, too long, then the one
-const NARC=90;
-const ARCS=TRACE.map(([a,b,err],j)=>{ const pts=[]; const L=LANES.P, R0=releaseOf('P'), T=rimOf('P').addScaledVector(L.dir,err);
-  for(let k=0;k<=NARC;k++){ const u=k/NARC; pts.push(R0.clone().lerp(T,u).add(V(0,(1.25+0.12*R0.distanceTo(T)+(j===0?-0.35:j===1?0.55:0))*4*u*(1-u),0))); }
-  const g=new THREE.BufferGeometry().setFromPoints(pts); const m=new THREE.Points(g,new THREE.PointsMaterial({color:j===2?0xffd98a:PAL.GOLD,size:j===2?0.11:0.085,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));
+// the calculation: six candidate trajectories flicker in turn while he aims (each aim brings up a new pair); the perfect one settles in last
+const AIMS=[[0.7,1.6],[2.0,2.9],[3.3,4.2]];   // he raises the ball to eye level and sights; between aims it comes back to his chest
+const CAND=[[-0.55,-0.35],[0.45,0.5],[-0.25,0.25],[0.3,-0.2],[-0.12,0.1],[0,0]];   // [error at the rim, extra apex]
+const NARC=60;
+const ARCS=CAND.map(([err,ap],j)=>{ const pts=[]; const R0=releaseOf('P'), T=rimOf('P').addScaledVector(LANES.P.dir,err);
+  for(let k=0;k<=NARC;k++){ const u=k/NARC; pts.push(R0.clone().lerp(T,u).add(V(0,(1.25+0.12*R0.distanceTo(T)+ap)*4*u*(1-u),0))); }
+  const g=new THREE.BufferGeometry().setFromPoints(pts); const m=new THREE.Points(g,new THREE.PointsMaterial({color:j===5?0xffd98a:PAL.GOLD,size:j===5?0.1:0.075,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));
   scene.add(m); S.NOREFL.push(m); return m; });
-// his right hand: sight the hoop with a straight arm, hand to the chin, then trace each arc in the air; the ball stays in his left hand
-function perfHands(t){ const L=LANES.P, root=V(L.x,0,L.z), d=L.dir, left=SLD.rotY(V(0,0,1),L.yaw), up=V(0,1,0);
-  const shR=root.clone().add(V(0,1.45,0)).addScaledVector(left,-0.12);
-  const sight=shR.clone().addScaledVector(d,0.58).addScaledVector(up,0.28), chin=root.clone().add(V(0,1.56,0)).addScaledVector(d,0.14).addScaledVector(left,-0.02);
-  const trace=u=>shR.clone().addScaledVector(d,0.22+0.48*u).addScaledVector(up,0.02+0.5*Math.sin(Math.PI*u)).addScaledVector(left,0.05);
-  let tg=sight.clone();
-  tg.lerp(chin,sm5(sstep(1.7,2.0,t)));
-  for(const [a,b] of TRACE){ const u=clamp((t-a)/(b-a)); if(t>a-0.25) tg.lerp(trace(u),sm5(sstep(a-0.25,a,t))); }
-  const w=sstep(0.55,0.85,t)*(1-sstep(4.85,5.1,t));
-  const ballHand=root.clone().add(V(0,0.98,0)).addScaledVector(left,0.26).addScaledVector(d,0.12);
-  return {tR:tg,wR:w,pR:V(0,-0.4,0).addScaledVector(left,-0.8),tL:ballHand,wL:w,pL:V(0,-0.6,0).addScaledVector(left,0.8)}; }
+const aimAt=t=>AIMS.reduce((a,[s0,s1])=>Math.max(a,sstep(s0,s0+0.3,t)*(1-sstep(s1-0.3,s1,t))),0);
 
 // ---------------------------------------------------------------- poses
 function shootPose(s){ // s = time relative to the release
@@ -140,7 +132,9 @@ function shootPose(s){ // s = time relative to the release
 const hold={...P0,p:0.06,tilt:0.1,sL:0.95,sR:0.9,eL:1.75,eR:1.75};
 const lastShot=(k,t)=>{ let best=null; for(const s of SHOTS) if(s[0]===k){ if(best===null||Math.abs(t-s[1])<Math.abs(t-best)) best=s[1]; } return best; };
 function poseOf(k,t){
-  if(k==='P'){ if(t<TL.perfRelease-0.45){ const th=Math.sin(t*1.3); return {...hold,tilt:0.15+0.12*th,hy:0.15*Math.sin(t*0.7),p:0.08+0.03*th}; } return shootPose(t-TL.perfRelease); }
+  if(k==='P'){ if(t<TL.perfRelease-0.45){ const a=aimAt(t), th=Math.sin(t*1.3);   // ball at the chest, then raised in both hands to sight the hoop
+      return {...hold,p:0.06-0.04*a,tilt:lerp(0.15+0.12*th,-0.35,a),hy:lerp(0.15*Math.sin(t*0.7),0.06*Math.sin(t*5),a),sL:lerp(0.95,1.85,a),sR:lerp(0.9,1.8,a),eL:lerp(1.75,1.45,a),eR:lerp(1.75,1.45,a),kL:0.08+0.08*a,kR:0.08+0.08*a}; }
+    return shootPose(t-TL.perfRelease); }
   if(k==='D'){ const tr=lastShot('D',t); if(t>TL.doer0+TL.doerErr.length*TL.doerGap) { const s=t-tr; return s<0.5?shootPose(s):{...hold}; } return shootPose(t-tr); }
   if(t<TL.pro0-0.45) return {...hold};
   if(t>TL.pro1+0.3) return shootPose(Math.min(t-PRO[PRO.length-1],0.4));
@@ -159,13 +153,12 @@ function camAt(t){   // behind the two near the hoop; pull back to the whole hal
 let LAST={};
 function setT(t){
   const J={};
-  for(const k of ['D','P','C']){ const L=LANES[k]; const root=V(L.x,jumpOf(k,t),L.z); let P=poseOf(k,t); if(k==='P'&&t<TL.perfRelease) P={...P,...perfHands(t)}; J[k]=R.skel(P,root,L.yaw); R.poseFig(fig[k],J[k]); }
+  for(const k of ['D','P','C']){ const L=LANES[k]; const root=V(L.x,jumpOf(k,t),L.z); let P=poseOf(k,t); J[k]=R.skel(P,root,L.yaw); R.poseFig(fig[k],J[k]); }
   poseJersey(J.C);
   const showC=sstep(TL.reveal0+0.3,TL.reveal0+0.8,t); fig.C.setAlpha(Math.max(0.001,showC)); jersey.visible=showC>0.02; jersey.material.opacity=1;
   proSpot.intensity=300*sstep(TL.reveal0+0.2,TL.reveal1,t);
   // balls: in hand before release, flying, then on the floor
-  let n=0; const handBall=(k,Jk)=>{ if(k==='P'&&t>0.6&&t<5.05) return Jk.hL.clone().add(V(0,0.02,0)).addScaledVector(SLD.rotY(V(0,0,1),LANES.P.yaw),0.1);   // tucked in the left hand while he works it out
-    return Jk.hL.clone().lerp(Jk.hR,0.5).add(V(0,0.06,0)).addScaledVector(LANES[k].dir,0.08); };
+  let n=0; const handBall=(k,Jk)=>Jk.hL.clone().lerp(Jk.hR,0.5).add(V(0,0.06,0)).addScaledVector(LANES[k].dir,0.08);
   for(let i=0;i<SHOTS.length;i++){ const [k,tr]=SHOTS[i]; let p=ballAt(i,t);
     if(!p){ const prev=SHOTS.filter(s=>s[0]===k&&s[1]<tr).pop(); const inHand=k==='P'?true:(prev?t>prev[1]+0.05:t>(k==='C'?TL.pro0-1.0:0)); if(!inHand||(k==='C'&&showC<0.05)) continue; p=handBall(k,J[k]); }
     const age=t-tr, fade=k==='C'&&age>2.2?0:1; if(!fade) continue;
@@ -175,8 +168,11 @@ function setT(t){
   for(const k of ['D']){ let sw=0; for(let i=0;i<SHOTS.length;i++){ const s=SHOTS[i]; if(Math.abs(s[2])>=0.05) continue; const b=t-s[1]-flightOf(s[0]); if(b>0&&b<0.4) sw=Math.max(sw,Math.sin(Math.PI*b/0.4)); }
     theHoop.userData.net.scale.set(1+0.15*sw,1+0.25*sw,1+0.15*sw); }
   // calculating arcs: flicker through the options while he thinks, gone once he shoots
-  ARCS.forEach((m,j)=>{ const [a,b]=TRACE[j], u=clamp((t-a)/(b-a)); m.geometry.setDrawRange(0,Math.ceil(u*(NARC+1)));
-    m.material.opacity=(t<a?0:1)*(j<2?0.6*(1-sstep(b+0.15,b+0.55,t)):0.95*(1-sstep(TL.perfRelease+0.2,TL.perfRelease+0.6,t))); });
+  { const aim=aimAt(t), w=AIMS.findIndex(([s0,s1])=>t>=s0&&t<=s1);   // the pair for the current aim flickers; the last aim brings in the perfect arc
+    ARCS.forEach((m,j)=>{ let o=0;
+      if(j<5){ const pair=w<0?-1:[[0,1],[2,3],[4,2]][w]; if(pair!==-1&&pair.includes(j)){ const on=0.5+0.5*Math.sin(t*7.0+j*2.1); o=0.65*aim*on*on; } }
+      else o=0.95*sstep(AIMS[2][0]+0.4,AIMS[2][1],t)*(1-sstep(TL.perfRelease+0.2,TL.perfRelease+0.6,t));
+      m.material.opacity=o; }); }
   camAt(t); S.tick(t,0.0);
   LAST={J}; return {J}; }
 
