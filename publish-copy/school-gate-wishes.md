@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Status | v2 30 Nov 2026: ending line changed to "To someone, your life is their 'if only.'" (no gratitude words, per Teja). v1 liked. Awaiting final OK |
-| Upload file | `final-reels/school-gate-wishes/school-gate-wishes-v2.mp4` (silent copy: `school-gate-wishes-v2_silent.mp4`) |
+| Status | v3 30 Nov 2026: closing lines "Someone out there would give anything for the life you're tired of." + "To someone, your life is their 'if only.'" (no gratitude or praying words, per Teja). Awaiting final OK |
+| Upload file | `final-reels/school-gate-wishes/school-gate-wishes-v3.mp4` (silent copy: `school-gate-wishes-v3_silent.mp4`) |
 | Length | 24 s |
 | Voice | None. SFX only, no music (add trending audio in-app) |
 | Format | Teja's red light ref (queue, gold gaze lines, mono wish captions, pull back) in Slow Light light style |
@@ -21,7 +21,7 @@ Around 250 million children in the world are still out of school (UNESCO), and m
 Who were you in this line as a kid? 👇
 
 **Pinned comment**
-The boy at the tea stall never looked at the car. He looked at a school bag. What's one ordinary thing in your life someone else is praying for?
+The boy at the tea stall never looked at the car. He looked at a school bag. What's one ordinary thing in your life someone else would give anything for?
 
 **Hashtags**
 #lifelessons #perspective #school #india #motivation #storytime #relatable #slowlight #reels
