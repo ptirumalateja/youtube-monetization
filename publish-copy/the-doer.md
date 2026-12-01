@@ -14,20 +14,22 @@ Two Players. Same Court. Different Futures. #shorts
 Alternates to test: "Perfect Shot vs 15 Shots #shorts", "One Waits for the Perfect Shot #shorts"
 
 ## Caption
-The perfectionist waited for the perfect shot. 1 basket.
-The doer just kept shooting. 10 baskets, and better every throw. 🏀
+Two players. Same empty gym.
+One waited for the perfect shot. 1 basket.
+One just kept shooting. Missed, missed, missed... then 10 baskets. 🏀
 
-Now give the doer 20 years.
+Nobody watches you practise. Then one day, everyone does.
 
+4,000+ threes in the NBA. More than anyone, ever.
 They call it generational talent. He calls it 20 years of never skipping practice.
 
 Are you calculating or shooting right now? 👇
 
 ## Hashtags
-#basketball #practice #consistency #mindset #motivation #discipline #selfimprovement #stickman #slowlight
+#basketball #stephcurry #practice #consistency #mindset #motivation #discipline #selfimprovement #stickman #slowlight
 
 ## Pinned comment
 Curry wasn't the tallest or the strongest. He just never stopped shooting. Who's the #30 in your life?
 
 ## YouTube tags
-stephen curry, curry, perfectionism, practice makes progress, consistency, doer vs perfectionist, basketball motivation, three point shooting, mindset, self improvement, stickman animation, motivational shorts, slow light, shorts
+stephen curry, curry, perfectionism, practice makes progress, consistency, doer vs perfectionist, basketball motivation, three point shooting, 4000 threes, empty gym to full arena, mindset, self improvement, stickman animation, motivational shorts, slow light, shorts
