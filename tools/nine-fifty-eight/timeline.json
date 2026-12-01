@@ -1,0 +1,85 @@
+{
+ "_comment": "9.58. Times in seconds; scene.js, overlay.py and mix.py read these. The race runs in real time: gun at 'gun', Bolt crosses at gun+9.58.",
+ "duration": 16.0,
+ "fps": 30,
+ "gun": 0.45,
+ "runners": [
+  {
+   "lane": 1,
+   "time": 10.34,
+   "react": 0.157,
+   "step": 2.15
+  },
+  {
+   "lane": 2,
+   "time": 10.0,
+   "react": 0.165,
+   "step": 2.2
+  },
+  {
+   "lane": 3,
+   "time": 9.93,
+   "react": 0.137,
+   "step": 2.25
+  },
+  {
+   "lane": 4,
+   "time": 9.58,
+   "react": 0.146,
+   "step": 2.44,
+   "bolt": true
+  },
+  {
+   "lane": 5,
+   "time": 9.71,
+   "react": 0.144,
+   "step": 2.3
+  },
+  {
+   "lane": 6,
+   "time": 9.84,
+   "react": 0.134,
+   "step": 2.25
+  },
+  {
+   "lane": 7,
+   "time": 9.93,
+   "react": 0.142,
+   "step": 2.2
+  },
+  {
+   "lane": 8,
+   "time": 10.0,
+   "react": 0.15,
+   "step": 2.2
+  }
+ ],
+ "shots": [
+  0.0,
+  3.6,
+  7.1,
+  10.75
+ ],
+ "fade": [
+  11.4,
+  12.9
+ ],
+ "capA": [
+  0.7,
+  3.4
+ ],
+ "capB": [
+  3.8,
+  6.6
+ ],
+ "capC": [
+  11.2,
+  16.0
+ ],
+ "capD": [
+  12.3,
+  16.0
+ ],
+ "card": 13.8,
+ "years": 10
+}

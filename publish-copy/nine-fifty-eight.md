@@ -1,0 +1,34 @@
+# 9.58 (16 s)
+
+| | |
+|---|---|
+| Status | v1, 1 Dec 2026. Names Usain Bolt (label BOLT, "BOLT" bib, gold vest; no likeness, no logos), accepting the same likeness/trademark risk as The Doer |
+| Upload file | `nine-fifty-eight.mp4` (silent copy `nine-fifty-eight_music-ready.mp4`), built by `tools/nine-fifty-eight/` (branch `claude/nine-fifty-eight`) |
+| Story | A packed stadium at night, eight sprinters in the blocks. The gun. The fastest 100 m ever run, in real time, with a clock that freezes gold at 9.58 (lane 4, BOLT). Then the stadium goes dark and the camera turns back past the start line: lane 4 keeps going into the night, one lamp per year (2008 back to 1999), a lone runner training under each |
+| Captions | "The fastest 100 m ever run." / "In real time." / clock 0.00 to 9.58, "World record · Berlin 2009" ... "Everyone saw 9.58 seconds." / "Nobody saw the 10 years before it." + FOLLOW @SLOWLIGHTTV |
+| Facts | 9.58 s, 100 m world record, World Championships, Berlin, 16 Aug 2009 (Guinness World Records, World Athletics). Race times of the other seven lanes follow the Berlin final (9.71, 9.84, 9.93, 9.93, 10.00, 10.00, 10.34), unnamed. "10 years": Bolt started racing at about 12 at William Knibb High School and set the record at 22 |
+| Sound | ElevenLabs sound effects (crowd hush, starting gun, stadium roar, spikes on the track, shutters, a boom at 9.58, a quiet night track, one runner's footsteps, a warm swell). No voice, no music: add a trending sound in-app if you like (use the silent copy) |
+
+## Title (YouTube Shorts)
+The Fastest 100 m Ever, in Real Time #shorts
+
+Alternates to test: "9.58 Seconds vs 10 Years #shorts", "Everyone Saw 9.58 Seconds #shorts"
+
+## Caption
+The fastest 100 m ever run took 9.58 seconds. ⚡
+You just watched all of it.
+
+What nobody saw: the 10 years of empty tracks, early mornings and lonely laps before it.
+
+Everyone sees the result. Nobody sees the reps.
+
+What are you training for right now? 👇
+
+## Hashtags
+#usainbolt #sprint #athletics #trackandfield #worldrecord #discipline #motivation #mindset #stickman #slowlight
+
+## Pinned comment
+The race lasts 9.58 seconds. The preparation lasts years. Which part are you in right now?
+
+## YouTube tags
+usain bolt, bolt 9.58, 100m world record, fastest man ever, sprint, track and field, athletics, discipline, consistency, hard work, practice, motivation, mindset, stickman animation, motivational shorts, slow light, shorts
