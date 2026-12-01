@@ -1,6 +1,6 @@
 {
  "_comment": "9.58 v2. Screen times in seconds; scene.js, overlay.py and mix.py read these. The race runs faster than real time (the clock shows race time), slows right down through the finish, the light goes out, then ten years fly past and the light comes back on him in the blocks (the video loops).",
- "duration": 14.5,
+ "duration": 15.0,
  "fps": 30,
  "gun": 0.45,
  "rate": 1.45,
@@ -85,12 +85,12 @@
  ],
  "capC": [
   8.75,
-  14.5
+  15.0
  ],
  "capD": [
   9.9,
-  14.5
+  15.0
  ],
- "card": 13.5,
+ "card": 13.8,
  "years": 10
 }

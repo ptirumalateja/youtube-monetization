@@ -49,6 +49,7 @@ for k in range(int(f0 * 600), int(f1 * 600)):
     yr = next((2009 - j for j in range(10, 0, -1) if -22 - j * GAP > cx - 3), None)
     if yr and yr != prev: tick(t_, 1400 + 60 * (yr - 1999), 0.45); prev = yr
 place('whoosh', b0 - 0.2, 0.4, fi=0.05, fo=0.6)
+place('flash', b0 + 0.5, 0.25, fo=0.6)
 place('hush', b0 + 0.2, 0.35, dur=TL['duration'] - b0 - 0.2, fi=0.4, fo=0.3)
 place('swell', TL['capD'][0] - 0.3, 0.6, fi=0.5, fo=1.5)
 mix = mix / (np.abs(mix).max() + 1e-9) * 0.89

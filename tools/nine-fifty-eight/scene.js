@@ -121,7 +121,7 @@ const poolTex=(()=>{ const c=document.createElement('canvas'); c.width=c.height=
   gr.addColorStop(0,'rgba(255,210,140,0.85)'); gr.addColorStop(0.5,'rgba(255,180,100,0.28)'); gr.addColorStop(1,'rgba(255,160,80,0)'); g.fillStyle=gr; g.fillRect(0,0,128,128); return new THREE.CanvasTexture(c); })();
 const yearTex=y=>{ const c=document.createElement('canvas'); c.width=512; c.height=192; const g=c.getContext('2d'); g.fillStyle='rgba(240,196,120,0.95)'; g.font='800 150px sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(String(y),256,100);
   const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t; };
-const ROLE=['run','run','knees','run','run','down','blocks','run','knees','run'];
+const ROLE=['jog','run','knees','run','run','down','blocks','run','knees','run'];   // 1999 a boy jogging alone ... 2004 down on the track ... 2008 flying
 const YEARS=[]; for(let k=1;k<=TL.years;k++){ const x=-22-k*YEAR_GAP, year=2009-k, idx=year-1999;
   const pool=new THREE.Mesh(new THREE.PlaneGeometry(7,7),new THREE.MeshBasicMaterial({map:poolTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));
   pool.rotation.x=-Math.PI/2; pool.position.set(x,0.02,BZ); scene.add(pool);
@@ -131,8 +131,10 @@ const YEARS=[]; for(let k=1;k<=TL.years;k++){ const x=-22-k*YEAR_GAP, year=2009-
   const grp=new THREE.Group(); grp.position.set(x+3.4,0.03,BZ); grp.rotation.y=-Math.PI/2; scene.add(grp);
   const yt=new THREE.Mesh(new THREE.PlaneGeometry(3.0,1.15),new THREE.MeshBasicMaterial({map:yearTex(year),transparent:true,depthWrite:false,opacity:0})); yt.rotation.x=-Math.PI/2; grp.add(yt);
   const fig=R.makeFig(PAL.CREAM,'y'+k,{rim:0.35,lift:0.2}); fig.setAlpha(0.001);
-  YEARS.push({x,year,idx,role:ROLE[idx],scale:lerp(0.62,1.0,idx/9),pool,cone,lamp,yt,fig,k}); }
-function yearPose(y,t){ const ph=t*9.0+y.k*1.7, root=V(y.x,0,BZ);
+  let vest=null; if(idx>=6){ const t=vestTex(idx>=8?'#e2b33c':'#3a4458',null); vest=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,24,1,true),new THREE.MeshStandardMaterial({map:t,roughness:0.6,side:THREE.DoubleSide,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0.25,transparent:true,opacity:0})); scene.add(vest); }
+  YEARS.push({x,year,idx,role:ROLE[idx],scale:lerp(0.62,1.0,idx/9),glow:lerp(0.45,1.0,idx/9),pool,cone,lamp,yt,fig,vest,k}); lamp.scale.setScalar(lerp(0.5,0.85,idx/9)); }
+function yearPose(y,t){ const ph=t*lerp(6.0,10.0,y.idx/9)+y.k*1.7, root=V(y.x,0,BZ);
+  if(y.role==='jog'){ const P=R.gait(RUNP(0.12),ph,0.6,0.78,1.65,1.05); root.y=0.04*Math.abs(Math.cos(ph)); return R.skel(P,root,0); }
   if(y.role==='run'){ const P=R.gait(RUNP(0.22),ph,1,0.78,1.65,1.05); root.y=0.07*Math.abs(Math.cos(ph)); return R.skel(P,root,0); }
   if(y.role==='knees'){ const breath=0.04*Math.sin(t*5+y.k); const P={...P0,p:0.95+breath,tilt:0.35,aL:0.35,aR:0.25,kL:0.45,kR:0.4,sL:0.3,sR:0.3,eL:0.2,eR:0.2,dy:-0.02};
     const J=R.skel(P,root,0); return R.skel({...P,tL:J.kL.clone().add(V(0.06,0.04,0)),tR:J.kR.clone().add(V(0.06,0.04,0)),wL:1,wR:1,pL:V(-0.3,0,1),pR:V(-0.3,0,-1)},root,0); }
@@ -148,7 +150,7 @@ const vt=t=>TL.gun+raceT(t);   // the runners' own clock (gun at TL.gun)
 
 // ---------------------------------------------------------------- cameras (hard cuts at TL.shots)
 const shotOf=t=>{ let i=0; for(let k=0;k<TL.shots.length;k++) if(t>=TL.shots[k]) i=k; return i; };
-const OPEN={p:V(2.78,0.55,BZ+1.9),l:V(-0.22,0.55,BZ)};
+const END={p:V(4.4,1.5,BZ+4.8),l:V(0.25,1.2,BZ)};   // 2009: in the light, the stadium around him
 function camAt(t){ const v=vt(t), bx=distOf(BOLT,v)-0.62, sh=shotOf(t); let p,l,fov=38;
   if(sh===0){ const u=sm5(sstep(TL.gun+0.2,TL.shots[1],t)); const ahead=lerp(3.4,6.0,u);
     p=V(Math.max(bx+ahead,3.4),lerp(0.55,1.15,u),BZ+lerp(1.9,4.2,u)); l=V(bx+lerp(0.4,0.2,u),lerp(0.55,0.95,u),BZ+lerp(0.0,0.6,u)); fov=lerp(40,36,u); }
@@ -158,7 +160,7 @@ function camAt(t){ const v=vt(t), bx=distOf(BOLT,v)-0.62, sh=shotOf(t); let p,l,
   else { // the years: a low flight forward down the dark lane from behind 1999, faster as the years go, landing where the reel began
     const u=Math.pow(sstep(TL.fly[0],TL.fly[1],t),1.25), x0=-22-(TL.years+1.2)*YEAR_GAP, x1=-46;
     p=V(lerp(x0,x1,u),1.75,BZ+2.4); l=V(p.x+14,0.9,BZ+0.3);
-    const e=sm5(sstep(TL.fly[1]-0.3,DUR-0.2,t)); p.lerp(OPEN.p,e); l.lerp(OPEN.l,e); fov=lerp(36,40,e); }
+    const e=sm5(sstep(TL.fly[1]-0.3,TL.fly[1]+1.1,t)); const e2=sm5(sstep(TL.fly[1]-0.4,TL.fly[1]+0.45,t)); p.lerp(END.p,e); l.lerp(END.l,e2); fov=lerp(36,38,e); }
   if(cam.fov!==fov){ cam.fov=fov; cam.updateProjectionMatrix(); }
   cam.position.copy(p); cam.lookAt(l); }
 
@@ -166,24 +168,24 @@ function camAt(t){ const v=vt(t), bx=distOf(BOLT,v)-0.62, sh=shotOf(t); let p,l,
 const LAMP=S.LAMP, LAMP_T=S.LAMP_T, LH=LAMP.y;
 let LAST={};
 function setT(t){ const v=vt(t);
-  const J={}; RUN.forEach(r=>{ const j=poseRunner(r,v); R.poseFig(r.fig,j); poseVest(r.vest,j); J[r.lane]=j; });
+  const J={}; RUN.forEach(r=>{ const j=(r.bolt&&t>=TL.back[0])?R.skel({...P0,p:0.02,tilt:-0.05,sL:0.12,sR:-0.08,eL:0.25,eR:0.2},V(0.28,0,BZ),0):poseRunner(r,v); R.poseFig(r.fig,j); poseVest(r.vest,j); J[r.lane]=j; });
   const bx=distOf(BOLT,v)-0.62;
   // the beam rides above him; it goes out after the finish and comes back on him in the blocks at the end
   const lit=(1-sstep(TL.dark[0],TL.dark[1],t))+sstep(TL.back[0]+0.1,TL.back[1],t);
   const lx=bx+0.9; LAMP.set(lx,LH,BZ+1.2); LAMP_T.set(lx,0,BZ); beamMesh.position.copy(LAMP); S.spot.position.copy(LAMP); S.spot.target.position.copy(LAMP_T); S.spot.target.updateMatrixWorld();
   // the crowd: rim-lit shapes in the dark; camera flashes through the race, a storm at the finish; gone with the light
-  const crowdA=1-sstep(TL.dark[0]-0.2,TL.dark[1],t); CROWD.im.visible=crowdA>0.02; CROWD.mat.opacity=crowdA;
-  { const fin=9.58, rt=raceT(t), storm=sstep(fin-0.5,fin,rt)*(1-sstep(TL.dark[0]-0.3,TL.dark[0],t)), race=0.3*sstep(0,0.6,rt)*(rt>0?1:0);
+  const end=sstep(TL.back[0]+0.2,TL.back[1]+0.4,t), crowdA=Math.min(1,1-sstep(TL.dark[0]-0.2,TL.dark[1],t)+end); CROWD.im.visible=crowdA>0.02; CROWD.mat.opacity=crowdA;
+  { const fin=9.58, rt=raceT(t), storm=sstep(fin-0.5,fin,rt)*(1-sstep(TL.dark[0]-0.3,TL.dark[0],t)), race=0.3*sstep(0,0.6,rt)*(rt>0?1:0)+0.45*end;
     CROWD.fl.forEach((sd,i)=>{ const ph=((t*(0.7+storm*2.4)+sd.r*17.3)%1); CROWD.fa[i]=crowdA*(race+storm)*(ph<0.08?Math.sin(Math.PI*ph/0.08):0)*0.3; }); CROWD.fgeo.attributes.a.needsUpdate=true; }
   FLOOD.forEach(s=>s.material.opacity=0.35*crowdA);
   // other runners only exist in the race (and in the opening blocks); in the years and at the loop it is just him
   RUN.forEach(r=>{ const a=r.bolt?1:(t<TL.dark[1]?1:0); r.fig.setAlpha(Math.max(0.001,a)); r.vest.visible=a>0.01; });
   // the years
   const fly=sstep(TL.fly[0]-0.3,TL.fly[0]+0.2,t)*(1-sstep(TL.back[0],TL.back[1],t));
-  YEARS.forEach(y=>{ const a=fly; y.pool.material.opacity=0.9*a; y.cone.material.opacity=0.05*a; y.lamp.material.opacity=a; y.yt.material.opacity=0.9*a; y.fig.setAlpha(Math.max(0.001,0.92*a));
+  YEARS.forEach(y=>{ const a=fly; y.pool.material.opacity=0.9*a*y.glow; y.cone.material.opacity=0.05*a*y.glow; y.lamp.material.opacity=a*y.glow; y.yt.material.opacity=0.9*a; y.fig.setAlpha(Math.max(0.001,0.92*a));
     const j=yearPose(y,t); // scale the boy: shrink about his feet
     for(const kk in j){ if(j[kk] instanceof THREE.Vector3&&kk!=='fwd'){ j[kk].sub(V(y.x,0,BZ)).multiplyScalar(y.scale).add(V(y.x,0,BZ)); } }
-    R.poseFig(y.fig,j); const sc=y.scale; y.fig.head.scale.multiplyScalar(lerp(1.15,1,(sc-0.62)/0.38)); });
+    R.poseFig(y.fig,j); if(y.vest){ poseVest(y.vest,j); y.vest.scale.x*=y.scale; y.vest.scale.z*=y.scale; y.vest.material.opacity=0.92*a; y.vest.visible=a>0.01; } const sc=y.scale; y.fig.head.scale.multiplyScalar(lerp(1.15,1,(sc-0.62)/0.38)); });
   camAt(t); S.tick(t,0.0); S.spot.intensity=S.SPOT_I*lit; S.beamU.uI.value=lit; S.moteU.uOp.value=lit;
   LAST={J}; return {J}; }
 

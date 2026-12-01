@@ -21,7 +21,7 @@ def draw(img, t):
     def put(text, f, xy, col, a, anchor='ma'):
         if a > 0: md.text(xy, text, font=f, fill=int(255 * a), anchor=anchor); ld.text(xy, text, font=f, fill=col + (int(255 * a),), anchor=anchor)
     fade = lambda c: sstep(c[0], c[0] + 0.3, t) * (1 - sstep(c[1] - 0.3, c[1], t))
-    put('The fastest 100 m ever run.', F('sans', 58), (W / 2, 290), WHITE, fade(TL['capA']))
+    put('The fastest 100 metres in history.', F('sans', 58), (W / 2, 290), WHITE, fade(TL['capA']))
     m = fm(t); rt = m['rt']; dk = TL['dark']
     # the clock shows race time: it runs from the gun and freezes gold at 9.58
     ac = sstep(0.15, 0.4, t) * (1 - sstep(dk[0] - 0.4, dk[0] - 0.1, t)) * (1 if t < TL['back'][0] else 0)
@@ -33,7 +33,7 @@ def draw(img, t):
     x, y, vis = m['bolt']; ab = (1 - sstep(FIN + 0.3, FIN + 0.6, t)) * sstep(TL['gun'] + 0.6, TL['gun'] + 1.0, t)
     if vis and ab > 0 and y * H > 600: put('BOLT', F('semi', 46), (min(max(x * W, 90), W - 90), y * H - 70), GOLD, ab)
     # the years roll as the lamps go by
-    yr = m.get('year'); ay = sstep(TL['fly'][0] + 0.2, TL['fly'][0] + 0.5, t) * (1 - sstep(DUR - 0.5, DUR - 0.2, t))
+    yr = m.get('year'); ay = sstep(TL['fly'][0] + 0.2, TL['fly'][0] + 0.5, t)
     if yr and ay > 0: put(str(yr), F('semi', 120), (W / 2, 1560), GOLD if yr == 2009 else WHITE, ay * (0.85 if yr != 2009 else 1))
     put('Everyone saw 9.58 seconds.', F('sans', 56), (W / 2, 290), WHITE, fade(TL['capC']))
     put('Nobody saw the 10 years before it.', F('ital', 60), (W / 2, 368), GOLD, fade(TL['capD']))
