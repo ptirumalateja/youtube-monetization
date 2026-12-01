@@ -12,7 +12,8 @@ def F(kind, s):
 def clamp(x, a=0.0, b=1.0): return min(b, max(a, x))
 def sstep(a, b, x): s = clamp((x - a) / (b - a)); return s * s * (3 - 2 * s)
 def load_meta(p):
-    global META; META = json.load(open(p))
+    global META, FIN; META = json.load(open(p)); FIN = next(f['t'] for f in META['frames'] if f['rt'] >= 9.58)
+FIN = 8.0; DUR = TL['duration']
 def fm(t): fr = META['frames']; return fr[min(len(fr) - 1, max(0, round(t * TL['fps'])))]
 def draw(img, t):
     if img.size != (W, H): img = img.resize((W, H), Image.LANCZOS)
@@ -21,18 +22,19 @@ def draw(img, t):
         if a > 0: md.text(xy, text, font=f, fill=int(255 * a), anchor=anchor); ld.text(xy, text, font=f, fill=col + (int(255 * a),), anchor=anchor)
     fade = lambda c: sstep(c[0], c[0] + 0.3, t) * (1 - sstep(c[1] - 0.3, c[1], t))
     put('The fastest 100 m ever run.', F('sans', 58), (W / 2, 290), WHITE, fade(TL['capA']))
-    put('In real time.', F('ital', 70), (W / 2, 290), GOLD, fade(TL['capB']))
-    # the clock: runs from the gun, freezes gold at 9.58
-    g, fin, cut = TL['gun'], TL['gun'] + 9.58, TL['shots'][3]
-    ac = sstep(0.15, 0.4, t) * (1 - sstep(cut + 0.2, cut + 0.6, t))
+    m = fm(t); rt = m['rt']; dk = TL['dark']
+    # the clock shows race time: it runs from the gun and freezes gold at 9.58
+    ac = sstep(0.15, 0.4, t) * (1 - sstep(dk[0] - 0.4, dk[0] - 0.1, t)) * (1 if t < TL['back'][0] else 0)
     if ac > 0:
-        done = t >= fin; v = 9.58 if done else max(0.0, t - g); pop = 1 + 0.18 * (1 - sstep(fin, fin + 0.35, t)) if done else 1
-        put(f'{v:.2f}', F('semi', int(132 * pop)), (W / 2, 372), GOLD if done else WHITE, ac)
-        put('World record · Berlin 2009', F('sans', 36), (W / 2, 540), DIM, ac * sstep(fin + 0.3, fin + 0.7, t))
+        done = rt >= 9.58; v = 9.58 if done else max(0.0, rt); pop = 1 + 0.18 * (1 - sstep(0, 0.35, t - FIN)) if done else 1
+        put(f'{v:.2f}', F('semi', int(132 * pop)), (W / 2, 372 if t < TL['capA'][1] else 300), GOLD if done else WHITE, ac)
+        put('World record · Berlin 2009', F('sans', 36), (W / 2, 468), DIM, ac * sstep(FIN + 0.2, FIN + 0.5, t))
     # BOLT over his head while he runs
-    m = fm(t); x, y, vis = m['bolt']; ab = (1 - sstep(fin + 0.4, fin + 0.8, t)) * sstep(g + 0.6, g + 1.0, t) * (1 if m['shot'] < 3 else 0)
-    if vis and ab > 0 and y * H > 660: put('BOLT', F('semi', 46), (min(max(x * W, 90), W - 90), y * H - 70), GOLD, ab)
-    # the reveal
+    x, y, vis = m['bolt']; ab = (1 - sstep(FIN + 0.3, FIN + 0.6, t)) * sstep(TL['gun'] + 0.6, TL['gun'] + 1.0, t)
+    if vis and ab > 0 and y * H > 600: put('BOLT', F('semi', 46), (min(max(x * W, 90), W - 90), y * H - 70), GOLD, ab)
+    # the years roll as the lamps go by
+    yr = m.get('year'); ay = sstep(TL['fly'][0] + 0.2, TL['fly'][0] + 0.5, t) * (1 - sstep(DUR - 0.5, DUR - 0.2, t))
+    if yr and ay > 0: put(str(yr), F('semi', 120), (W / 2, 1560), GOLD if yr == 2009 else WHITE, ay * (0.85 if yr != 2009 else 1))
     put('Everyone saw 9.58 seconds.', F('sans', 56), (W / 2, 290), WHITE, fade(TL['capC']))
     put('Nobody saw the 10 years before it.', F('ital', 60), (W / 2, 368), GOLD, fade(TL['capD']))
     put('FOLLOW @SLOWLIGHTTV', F('semi', 34), (W / 2, 476), (255, 255, 255), 0.9 * sstep(TL['card'], TL['card'] + 0.4, t))
