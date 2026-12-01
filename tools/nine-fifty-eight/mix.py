@@ -46,7 +46,7 @@ def tick(t, f, gn):
 x0, x1, GAP = -22 - (TL['years'] + 1.2) * 12, -46, 12; prev = None
 for k in range(int(f0 * 600), int(f1 * 600)):
     t_ = k / 600; u = min(1, max(0, (t_ - f0) / (f1 - f0))); u = (u * u * (3 - 2 * u)) ** 1.25; cx = x0 + (x1 - x0) * u
-    yr = next((2009 - j for j in range(10, 0, -1) if -22 - j * GAP > cx - 3), None)
+    yr = next((2009 - j for j in range(10, 0, -1) if -22 - j * GAP > cx + 1), None)
     if yr and yr != prev: tick(t_, 1400 + 60 * (yr - 1999), 0.45); prev = yr
 place('whoosh', b0 - 0.2, 0.4, fi=0.05, fo=0.6)
 place('flash', b0 + 0.5, 0.25, fo=0.6)

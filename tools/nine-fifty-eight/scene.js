@@ -121,7 +121,7 @@ const poolTex=(()=>{ const c=document.createElement('canvas'); c.width=c.height=
   gr.addColorStop(0,'rgba(255,210,140,0.85)'); gr.addColorStop(0.5,'rgba(255,180,100,0.28)'); gr.addColorStop(1,'rgba(255,160,80,0)'); g.fillStyle=gr; g.fillRect(0,0,128,128); return new THREE.CanvasTexture(c); })();
 const yearTex=y=>{ const c=document.createElement('canvas'); c.width=512; c.height=192; const g=c.getContext('2d'); g.fillStyle='rgba(240,196,120,0.95)'; g.font='800 150px sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(String(y),256,100);
   const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t; };
-const ROLE=['jog','run','knees','run','run','down','blocks','run','knees','run'];   // 1999 a boy jogging alone ... 2004 down on the track ... 2008 flying
+const ROLE=['jog','jog','run','run','run','run','run','run','run','run'];   // the same runner every year, growing steadily: a boy jogging in 1999 to a man flying in 2008   // 1999 a boy jogging alone ... 2004 down on the track ... 2008 flying
 const YEARS=[]; for(let k=1;k<=TL.years;k++){ const x=-22-k*YEAR_GAP, year=2009-k, idx=year-1999;
   const pool=new THREE.Mesh(new THREE.PlaneGeometry(7,7),new THREE.MeshBasicMaterial({map:poolTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0}));
   pool.rotation.x=-Math.PI/2; pool.position.set(x,0.02,BZ); scene.add(pool);
@@ -132,7 +132,7 @@ const YEARS=[]; for(let k=1;k<=TL.years;k++){ const x=-22-k*YEAR_GAP, year=2009-
   const yt=new THREE.Mesh(new THREE.PlaneGeometry(3.0,1.15),new THREE.MeshBasicMaterial({map:yearTex(year),transparent:true,depthWrite:false,opacity:0})); yt.rotation.x=-Math.PI/2; grp.add(yt);
   const fig=R.makeFig(PAL.CREAM,'y'+k,{rim:0.35,lift:0.2}); fig.setAlpha(0.001);
   let vest=null; if(idx>=6){ const t=vestTex(idx>=8?'#e2b33c':'#3a4458',null); vest=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,24,1,true),new THREE.MeshStandardMaterial({map:t,roughness:0.6,side:THREE.DoubleSide,emissive:0xffffff,emissiveMap:t,emissiveIntensity:0.25,transparent:true,opacity:0})); scene.add(vest); }
-  YEARS.push({x,year,idx,role:ROLE[idx],scale:lerp(0.62,1.0,idx/9),glow:lerp(0.45,1.0,idx/9),pool,cone,lamp,yt,fig,vest,k}); lamp.scale.setScalar(lerp(0.5,0.85,idx/9)); }
+  YEARS.push({x,year,idx,role:ROLE[idx],scale:lerp(0.66,1.0,Math.pow(idx/10,0.85)),glow:lerp(0.45,1.0,idx/9),pool,cone,lamp,yt,fig,vest,k}); lamp.scale.setScalar(lerp(0.5,0.85,idx/9)); }
 function yearPose(y,t){ const ph=t*lerp(6.0,10.0,y.idx/9)+y.k*1.7, root=V(y.x,0,BZ);
   if(y.role==='jog'){ const P=R.gait(RUNP(0.12),ph,0.6,0.78,1.65,1.05); root.y=0.04*Math.abs(Math.cos(ph)); return R.skel(P,root,0); }
   if(y.role==='run'){ const P=R.gait(RUNP(0.22),ph,1,0.78,1.65,1.05); root.y=0.07*Math.abs(Math.cos(ph)); return R.skel(P,root,0); }
@@ -185,7 +185,7 @@ function setT(t){ const v=vt(t);
   YEARS.forEach(y=>{ const a=fly; y.pool.material.opacity=0.9*a*y.glow; y.cone.material.opacity=0.05*a*y.glow; y.lamp.material.opacity=a*y.glow; y.yt.material.opacity=0.9*a; y.fig.setAlpha(Math.max(0.001,0.92*a));
     const j=yearPose(y,t); // scale the boy: shrink about his feet
     for(const kk in j){ if(j[kk] instanceof THREE.Vector3&&kk!=='fwd'){ j[kk].sub(V(y.x,0,BZ)).multiplyScalar(y.scale).add(V(y.x,0,BZ)); } }
-    R.poseFig(y.fig,j); if(y.vest){ poseVest(y.vest,j); y.vest.scale.x*=y.scale; y.vest.scale.z*=y.scale; y.vest.material.opacity=0.92*a; y.vest.visible=a>0.01; } const sc=y.scale; y.fig.head.scale.multiplyScalar(lerp(1.15,1,(sc-0.62)/0.38)); });
+    R.poseFig(y.fig,j); if(y.vest){ poseVest(y.vest,j); y.vest.scale.x*=y.scale; y.vest.scale.z*=y.scale; y.vest.material.opacity=0.92*a; y.vest.visible=a>0.01; } const sc=y.scale; y.fig.bones.forEach(m=>{ m.scale.x*=sc; m.scale.z*=sc; }); y.fig.joints.forEach(m=>m.scale.multiplyScalar(sc)); y.fig.head.scale.multiplyScalar(sc); y.fig.head.scale.multiplyScalar(lerp(1.15,1,(sc-0.62)/0.38)); });
   camAt(t); S.tick(t,0.0); S.spot.intensity=S.SPOT_I*lit; S.beamU.uI.value=lit; S.moteU.uOp.value=lit;
   LAST={J}; return {J}; }
 
@@ -195,7 +195,7 @@ window.renderAt=function(t,Ksub=3){ const K=Math.max(Ksub,4); const sh=shotOf(t)
   for(let k=0;k<K;k++){ const tt=clamp(t+(k/(K-1)-0.5)/60,t0,t1-1e-4); setT(tt); S.renderer.shadowMap.needsUpdate=true; S.composer.render(); actx.globalAlpha=1/(k+1); actx.drawImage(S.renderer.domElement,0,0); }
   return acc.toDataURL('image/jpeg',0.95); };
 const proj=v=>{ const p=v.clone().project(cam); return [p.x*0.5+0.5,0.5-p.y*0.5,(p.z<1&&Math.abs(p.x)<1.1&&Math.abs(p.y)<1.1)?1:0]; };
-window.metaAt=function(t){ const s=setT(t); cam.updateMatrixWorld(); let year=null; for(const y of [...YEARS].sort((p,q)=>p.x-q.x)) if(y.x>cam.position.x-3){ year=y.year; break; }   // the lamp he is at (or coming up to)
+window.metaAt=function(t){ const s=setT(t); cam.updateMatrixWorld(); let year=null; for(const y of [...YEARS].sort((p,q)=>p.x-q.x)) if(y.x>cam.position.x+1){ year=y.year; break; }   // the lamp he is at (or coming up to)
   if(t>=TL.back[1]+0.1) year=2009;
   return {t,shot:shotOf(t),rt:raceT(t),bolt:proj(s.J[4].head.clone().add(V(0,0.42,0))),year}; };
 window.events={...TL};
