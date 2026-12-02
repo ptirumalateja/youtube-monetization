@@ -18,7 +18,7 @@ Alternates to test: "9.58 Seconds vs 10 Years #shorts", "The Fastest 100 m Ever 
 The fastest 100 m ever run took 9.58 seconds. ⚡
 The whole world watched it.
 
-What nobody saw: the 10 years of empty tracks, early mornings and lonely laps before it.
+What nobody saw: the 10 years before it. A boy on an empty track, one lonely lap after another, growing into the man the world was waiting for.
 
 Everyone sees the result. Nobody sees the reps.
 
