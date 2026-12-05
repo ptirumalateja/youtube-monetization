@@ -31,6 +31,9 @@ def draw(img, t):
         pop = 1 + 0.2 * (1 - sstep(last, last + 0.4, t)) if t >= last else 1
         put(str(n), F('semi', int(150 * pop)), (W / 2, 250), GOLD if n == 101 else WHITE, ac)
         put('STRIKE' if n == 1 else 'STRIKES', F('semi', 28), (W / 2, 425), GOLD if n == 101 else DIM, 0.8 * ac, sp=9)
+    # the hook: a question the reel answers
+    put('Why does the rock break', F('sans', 56), (W / 2, 1330), WHITE, fade(TL['capH']))
+    put('on strike 101?', F('ital', 70), (W / 2, 1404), GOLD, fade(TL['capH']) * sstep(TL['capH'][0] + 0.15, TL['capH'][0] + 0.45, t))
     put('Not a single crack.', F('sans', 56), (W / 2, 1360), WHITE, fade(TL['capA']))
     put('But inside, it was breaking.', F('ital', 66), (W / 2, 1360), GOLD, fade(TL['capB']))
     put("It wasn't strike 101 that split it.", F('sans', 54), (W / 2, 1340), WHITE, fade(TL['capC']))
