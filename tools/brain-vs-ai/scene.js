@@ -220,6 +220,32 @@ function drawBurger(c, x, y, s) {
   c.fillStyle = '#fff2d0'; const r = rng(3); for (let i = 0; i < 14; i++) { const a = r() * Math.PI, rr = 40 + r() * 50; c.save(); c.translate(Math.cos(a) * rr * .95, -8 - Math.sin(a) * rr * .8); c.rotate(r() * 3); c.beginPath(); c.ellipse(0, 0, 6, 3, 0, 0, 7); c.fill(); c.restore(); }
   c.restore();
 }
+function drawBiryani(c, x, y, s, t = 0) {
+  c.save(); c.translate(x, y); c.scale(s / 240, s / 240);
+  const sh = c.createRadialGradient(0, 70, 10, 0, 70, 170); sh.addColorStop(0, 'rgba(0,0,0,.5)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = sh; c.fillRect(-180, 30, 360, 100);
+  // steel plate
+  const pg = c.createLinearGradient(0, 20, 0, 90); pg.addColorStop(0, '#eef2f6'); pg.addColorStop(1, '#8c96a4'); c.fillStyle = pg; c.beginPath(); c.ellipse(0, 52, 150, 40, 0, 0, 7); c.fill();
+  c.fillStyle = '#c3cad4'; c.beginPath(); c.ellipse(0, 46, 122, 30, 0, 0, 7); c.fill();
+  // rice mound
+  c.save(); c.beginPath(); c.moveTo(-118, 50); c.bezierCurveTo(-110, -40, 110, -40, 118, 50); c.closePath();
+  const rg = c.createLinearGradient(0, -40, 0, 50); rg.addColorStop(0, '#fff1cf'); rg.addColorStop(1, '#e8b860'); c.fillStyle = rg; c.fill(); c.clip();
+  const r = rng(12); for (let i = 0; i < 420; i++) { const gx = (r() - .5) * 236, gy = -40 + r() * 92; const k = r(); c.fillStyle = k < .35 ? '#ff9d2e' : k < .55 ? '#ffd257' : k < .62 ? '#fffaf0' : '#f6e6c4';
+    c.save(); c.translate(gx, gy); c.rotate(r() * 3.14); c.beginPath(); c.ellipse(0, 0, 7, 2.2, 0, 0, 7); c.fill(); c.restore(); }
+  c.restore();
+  // chicken leg piece
+  c.save(); c.translate(18, -18); c.rotate(-.35);
+  const cg = c.createRadialGradient(-10, -8, 4, 0, 0, 46); cg.addColorStop(0, '#d9792e'); cg.addColorStop(1, '#7a3412'); c.fillStyle = cg; c.beginPath(); c.ellipse(0, 0, 44, 28, 0, 0, 7); c.fill();
+  c.fillStyle = '#f3e3c6'; rrect(c, 36, -6, 34, 12, 6); c.fill(); c.beginPath(); c.arc(72, -6, 8, 0, 7); c.arc(72, 6, 8, 0, 7); c.fill();
+  c.fillStyle = 'rgba(255,220,150,.35)'; c.beginPath(); c.ellipse(-12, -10, 16, 7, -.3, 0, 7); c.fill(); c.restore();
+  // fried onions, mint, lemon
+  c.fillStyle = '#8a4a1c'; for (let i = 0; i < 18; i++) { c.save(); c.translate((r() - .5) * 170, -22 + r() * 40); c.rotate(r() * 3); c.fillRect(-6, -1.5, 12, 3); c.restore(); }
+  c.fillStyle = '#3fae4a'; for (const [lx, ly, a] of [[-60, -14, .4], [-46, -24, -.6], [64, 6, .9]]) { c.save(); c.translate(lx, ly); c.rotate(a); c.beginPath(); c.ellipse(0, 0, 12, 6, 0, 0, 7); c.fill(); c.restore(); }
+  c.fillStyle = '#f7e04a'; c.beginPath(); c.moveTo(-112, 52); c.arc(-112, 52, 26, Math.PI * 1.1, Math.PI * 1.9); c.closePath(); c.fill();
+  // steam
+  c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+  for (let k = 0; k < 3; k++) { c.strokeStyle = 'rgba(255,245,230,.22)'; c.lineWidth = 10; c.beginPath(); const bx = -40 + k * 40; for (let j = 0; j <= 20; j++) { const yy = -50 - j * 6, xx = bx + Math.sin(j * .35 + t * 3 + k * 2) * 10; j ? c.lineTo(xx, yy) : c.moveTo(xx, yy); } c.stroke(); }
+  c.restore();
+}
 function drawBulb(c, x, y, s, on) {
   c.save(); c.translate(x, y); c.scale(s / 200, s / 200);
   if (on > 0) { c.globalCompositeOperation = 'lighter'; const gg = c.createRadialGradient(0, -40, 10, 0, -40, 330); gg.addColorStop(0, `rgba(255,220,140,${.9 * on})`); gg.addColorStop(.3, `rgba(255,180,80,${.35 * on})`); gg.addColorStop(1, 'rgba(255,160,60,0)'); c.fillStyle = gg; c.fillRect(-330, -370, 660, 660); c.globalCompositeOperation = 'source-over'; }
@@ -354,12 +380,12 @@ function sBurger(c, lt, t) {
   const on = ss(.72, .85, lt);
   const brainX = 540, brainY = 1090, bw = 560;
   const stem = [brainX + (805 - 600) * bw / 1200, brainY + (930 - 480) * bw / 1200];
-  const A = [[300, 1430], [300, 1250], [stem[0] - 60, stem[1] + 220], stem];
+  const A = [[300, 1420], [300, 1250], [stem[0] - 60, stem[1] + 220], stem];
   const B = [stem, [stem[0] + 60, stem[1] + 220], [800, 1250], [800, 1350]];
   c.save(); c.lineWidth = 5; c.strokeStyle = 'rgba(200,190,180,.55)'; wirePath(c, A); c.stroke(); wirePath(c, B); c.stroke(); c.restore();
   glowSpot(c, brainX, brainY, 520, '255,130,90', .18 + .2 * on);
   drawBrain(c, brainX, brainY, bw * lerp(.96, 1, eo(lt / .4)), { glow: .8 + .5 * on, fil: .1 + .5 * ss(.4, 1.2, lt), t });
-  drawBurger(c, 290, 1500, 250);
+  drawBiryani(c, 285, 1480, 300, t);
   drawBulb(c, 800, 1400, 220 * (1 + .04 * on * Math.sin(t * 30)), on);
   // energy pulses burger -> brain -> bulb
   c.save(); c.globalCompositeOperation = 'lighter';
@@ -374,7 +400,7 @@ function sPlantBrain(c, lt, t) {
   const s = lerp(1.3, 1, eo(lt / .5));
   glowSpot(c, 860, 1560, 200, '255,150,90', .45);
   drawBrain(c, 860, 1540, 150 * s, { glow: 1.3, fil: .5, t });
-  drawBurger(c, 760, 1620, 70 * s);
+  drawBiryani(c, 750, 1615, 95 * s, t);
   drawBulb(c, 955, 1600, 60 * s, 1);
 }
 // galaxy -> neuron morph
@@ -638,7 +664,7 @@ function line(c, str, y, size, a, pop, o = {}) {
 const fmt = n => n.toLocaleString('en-US');
 const TEXT = [
   { a: 0, b: 2.6, L: [[0, 'Your {brain}', 400, 112], [.35, 'vs [AI].', 520, 112], [1.4, "It's not even close.", 625, 64, 'IDS']] },
-  { a: 2.6, b: 7.45, L: [[2.62, '[AI] needs a', 390, 84], [2.62, 'power plant.', 485, 84], [4.7, 'Your {brain}?', 610, 72], [5.0, '{One burger a day.}', 715, 92]] },
+  { a: 2.6, b: 7.45, L: [[2.62, '[AI] needs a', 390, 84], [2.62, 'power plant.', 485, 84], [4.7, 'Your {brain}?', 610, 72], [5.0, '{One plate of biryani.}', 715, 88]] },
   { a: 7.45, b: 10.25, L: [[7.5, 'Your {brain} has', 390, 70], [7.55, t => `{${Math.round(100 * eo((t - 7.55) / .7))} trillion}`, 535, 140], [7.6, 'connections.', 625, 70], [8.65, 'More than all the stars', 730, 52, 'IDS'], [8.65, 'in our galaxy.', 795, 52, 'IDS']] },
   { a: 10.25, b: 13.45, L: [[10.55, 'All packed into', 400, 80], [11.8, 'just {1.3 kg}.', 525, 116]] },
   { a: 13.45, b: 18.65, L: [[13.6, 'One tiny piece', 395, 80], [13.6, 'of your {brain}', 490, 80], [15.9, t => `= {${(1.4 * eo((t - 15.9) / .6)).toFixed(1)} million}`, 625, 104], [15.9, '{GB}.', 735, 104]] },

@@ -35,13 +35,13 @@ def whoosh(d=.5): # filtered noise swell
     n = int(d * SR); t = np.linspace(0, 1, n); x = lpf(noise(d), 2500) * np.sin(np.pi * t) ** 2; return x / np.abs(x).max()
 
 # 0-2.6 hook: the electric seam (visual cause: lightning between chip and brain)
-put(load('849772__mikiko850__electric-sparks.wav', 0, 2.6), 0.0, -16)
+put(lpf(load('849772__mikiko850__electric-sparks.wav', 0, 2.6), 3500), 0.0, -24)
 put(crackle(2.5, 30), 0.0, -26)
 # 2.6 into the server hall
 put(load('649445__audiopapkin__cinematic-woosh-sfx-015.wav'), 2.45, -12)
 put(lpf(noise(.9), 700) / 3, 2.6, -14); put(crackle(.85, 40), 2.6, -30)
 # 3.45 power plant: low boom + steam hiss
-put(lpf(load('814046__qubodup__explosion-from-another-dimension.wav', 0, 2.5), 1800), 3.42, -9)
+rum = lpf(noise(1.2), 160); rum *= env(len(rum), .08, .45); put(rum / np.abs(rum).max(), 3.42, -14); put(thump(.45, 90, 45), 3.42, -16)
 put(hiss(1.3, 5000), 3.45, -24)
 # burger: current pulses, bulb on
 put(load('276871__lucabia__sword-in-air.wav', 0, .6), 4.6, -18)
@@ -85,7 +85,7 @@ put(load('238375__stewdio2003__cp_subby_whoosh.aiff'), 29.3, -14)
 put(crackle(1.8, 50), 29.45, -28)
 # finale
 put(whoosh(.6), 31.0, -16)
-put(lpf(load('814046__qubodup__explosion-from-another-dimension.wav', 0, 3.0), 1200), 32.98, -8)
+put(thump(.6, 100, 42), 32.98, -12)
 w = load('22331__sleepcircle__wind.ogg', 2, 4.0); put(w * np.linspace(0, 1, len(w)) ** .5, 32.2, -26)
 
 mx = np.stack([L, R], 1); mx = np.tanh(mx * 1.2) / np.tanh(1.2)

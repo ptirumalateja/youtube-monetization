@@ -4,7 +4,7 @@
 
 **Caption (same for IG, FB, YT):**
 
-Your brain runs on about 20 watts, roughly 400 calories a day. One big AI data centre draws hundreds of millions of watts.
+Your brain runs on about 20 watts, roughly 400 calories a day: about one plate of biryani. One big AI data centre draws hundreds of millions of watts.
 When Google and Harvard mapped just 1 cubic millimetre of human brain in 2024, the scan filled 1.4 petabytes.
 And most AI models are frozen once training ends, while your brain rewires itself every time you learn something.
 
