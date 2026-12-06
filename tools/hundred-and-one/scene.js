@@ -119,13 +119,13 @@ function chipsAt(t){ const M4=new THREE.Matrix4(), Q=new THREE.Quaternion(); con
   CHIPS.im.instanceMatrix.needsUpdate=true; }
 
 // ---------------------------------------------------------------- camera
-function camAt(t){ const base={p:V(-2.2,2.0,12.4),l:V(0.5,1.05,0)};
+function camAt(t){ const base={p:V(-2.6,2.1,15.4),l:V(0.08,1.1,0)};   // wide enough that the hammer at the top of the windup stays in frame
   const push=sstep(0.2,STR[N-1],t)*0.9;   // slowly in through the hundred blows
   const xr=sm5(sstep(TL.xray[0]-0.3,TL.xray[0]+0.6,t))*(1-sm5(sstep(TL.xray[1]-0.4,TL.xray[1]+0.2,t)));   // round toward the rock to look inside
   const fin=sm5(sstep(LAST,TL.split[1]+0.6,t));
-  const p=base.p.clone().add(V(0.5*push,-0.1*push,-1.0*push)); const l=base.l.clone();
-  p.lerp(V(-1.2,1.8,8.2),xr); l.lerp(V(0.75,1.05,0),xr);
-  p.lerp(V(-2.0,2.2,12.6),fin); l.lerp(V(0.7,1.15,0),fin);
+  const p=base.p.clone().add(V(0.3*push,-0.1*push,-0.6*push)); const l=base.l.clone();
+  p.lerp(V(-1.9,1.9,12.4),xr); l.lerp(V(0.3,1.05,0),xr);
+  p.lerp(V(-1.9,2.3,16.2),fin); l.lerp(V(0.55,1.15,0),fin);
   p.x+=0.06*Math.sin(t*0.6); cam.position.copy(p); cam.lookAt(l); }
 
 // ---------------------------------------------------------------- per frame
