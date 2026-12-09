@@ -1,0 +1,456 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#222}canvas{display:block}#gl{display:none}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/jsm/"}}</script>
+</head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+// THE WEIGHT OF SORRY (Slow Light, 9 s). three.js scene + 2D text layer.
+// renderFrame(t) draws frame at time t into #c. window.events = SFX cue list for sound.py.
+import * as THREE from 'three';
+import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const W = 1080, H = 1920, DUR = 9.0;
+const out = document.getElementById('c'), X = out.getContext('2d');
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const ss = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+const eio = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const eout = k => 1 - Math.pow(1 - k, 3);
+const ein = k => k * k * k;
+const hash = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+// keyframed scalar/vec with smooth easing between keys
+const kf = (t, keys, ease = eio) => {
+  if (t <= keys[0][0]) return keys[0][1];
+  for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) {
+    const [t0, v0] = keys[i - 1], [t1, v1] = keys[i], k = ease((t - t0) / (t1 - t0));
+    return Array.isArray(v0) ? v0.map((v, j) => lerp(v, v1[j], k)) : lerp(v0, v1, k);
+  }
+  return keys[keys.length - 1][1];
+};
+
+// ---------------- renderer ----------------
+const glc = document.createElement('canvas'); glc.width = W; glc.height = H;
+const R = new THREE.WebGLRenderer({ canvas: glc, antialias: true, preserveDrawingBuffer: true });
+R.setPixelRatio(1); R.setSize(W, H, false);
+R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 0.9;
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+const BG = new THREE.Color('#2c2d35');
+scene.fog = new THREE.Fog(BG, 14, 34);
+const pm = new THREE.PMREMGenerator(R);
+scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = 0.55;
+const cam = new THREE.PerspectiveCamera(38, W / H, 0.1, 200);
+
+// backdrop: charcoal with warm/cool pools reaching every edge (no flat black bands)
+{
+  const c = document.createElement('canvas'); c.width = 512; c.height = 512; const g = c.getContext('2d');
+  let gr = g.createLinearGradient(0, 0, 0, 512); gr.addColorStop(0, '#34343e'); gr.addColorStop(0.55, '#2a2b33'); gr.addColorStop(1, '#2e2f37');
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 512);
+  for (const [x, y, r, col, a] of [[256, 300, 260, '255,190,110', 0.16], [60, 80, 220, '255,200,140', 0.16], [460, 120, 220, '170,190,240', 0.12], [256, 0, 260, '255,215,170', 0.08]]) {
+    const gp = g.createRadialGradient(x, y, 0, x, y, r); gp.addColorStop(0, `rgba(${col},${a})`); gp.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gp; g.fillRect(0, 0, 512, 512);
+  }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(140, 90), new THREE.MeshBasicMaterial({ map: tex, fog: false, depthWrite: false }));
+  m.position.set(0, 20, -60); scene.add(m);
+}
+// floor: polished charcoal stage + dynamic crack layer
+const floorMat = new THREE.MeshStandardMaterial({ color: '#2b2b32', roughness: 0.38, metalness: 0.2 });
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), floorMat); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const crackC = document.createElement('canvas'); crackC.width = 1024; crackC.height = 1024; const CG = crackC.getContext('2d');
+const crackTex = new THREE.CanvasTexture(crackC); crackTex.colorSpace = THREE.SRGBColorSpace;
+const crackMesh = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.MeshStandardMaterial({ map: crackTex, transparent: true, roughness: 0.6, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
+crackMesh.rotation.x = -Math.PI / 2; crackMesh.position.set(0.5, 0.002, -0.8); crackMesh.receiveShadow = true; scene.add(crackMesh);
+const toCrack = (x, z) => [(x - 0.5 + 5) / 10 * 1024, (z + 0.8 + 5) / 10 * 1024];
+
+// lights
+scene.add(new THREE.HemisphereLight('#c9cfe0', '#3a3027', 0.55));
+const key = new THREE.DirectionalLight('#ffd9a8', 2.0); key.position.set(-4, 9, 6); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -9, right: 9, top: 9, bottom: -3, near: 0.5, far: 40 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
+scene.add(key); scene.add(key.target); key.target.position.set(0.5, 0, -1);
+const rim = new THREE.DirectionalLight('#a9bbff', 1.3); rim.position.set(4, 5, -8); scene.add(rim);
+const warmPool = new THREE.PointLight('#ffb46a', 2.2, 7, 1.8); warmPool.position.set(-0.6, 2.6, 1.6); scene.add(warmPool);
+const behind = new THREE.PointLight('#ffcf8a', 0, 14, 1.4); behind.position.set(1.2, 1.6, -2.4); scene.add(behind); // her side, leaks through the wall
+const handGlow = new THREE.PointLight('#ffd7a0', 0, 5, 1.5); scene.add(handGlow);
+
+// ---------------- figures ----------------
+const L = { torso: 0.5, neck: 0.1, head: 0.145, th: 0.45, sh: 0.45, ua: 0.3, fa: 0.29, rT: 0.062, rL: 0.044 };
+function makeFig(bright, far) {
+  const g = new THREE.Group(); scene.add(g);
+  const mNear = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: new THREE.Color(bright), emissiveIntensity: 0.55, roughness: 0.4 });
+  const mFar = new THREE.MeshStandardMaterial({ color: '#c8ccd6', emissive: new THREE.Color(far), emissiveIntensity: 0.45, roughness: 0.5 });
+  const cyl = new THREE.CylinderGeometry(1, 1, 1, 18), sph = new THREE.SphereGeometry(1, 24, 16);
+  const seg = (m, r) => { const s = new THREE.Mesh(cyl, m); s.castShadow = true; s.userData.r = r; g.add(s); return s; };
+  const ball = (m, r) => { const s = new THREE.Mesh(sph, m); s.castShadow = true; s.scale.setScalar(r); g.add(s); return s; };
+  const parts = {
+    torso: seg(mNear, L.rT), neckS: seg(mNear, L.rL * 0.9), head: ball(mNear, L.head),
+    j: [], segs: {},
+  };
+  for (const n of ['th1', 'sh1', 'ua1', 'fa1']) parts.segs[n] = seg(mNear, L.rL);
+  for (const n of ['th2', 'sh2', 'ua2', 'fa2']) parts.segs[n] = seg(mFar, L.rL * 0.97);
+  for (let i = 0; i < 14; i++) parts.j.push(ball(i < 7 ? mNear : mFar, L.rL));
+  parts.jT = [ball(mNear, L.rT), ball(mNear, L.rT)];
+  return { g, parts, mNear, mFar, pony: null };
+}
+const _up = new THREE.Vector3(0, 1, 0), _v = new THREE.Vector3();
+function place(mesh, a, b) {
+  _v.subVectors(b, a); const len = _v.length() || 1e-4;
+  mesh.position.addVectors(a, b).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(_up, _v.clone().divideScalar(len));
+  mesh.scale.set(mesh.userData.r, len, mesh.userData.r);
+}
+// pose = absolute angles from straight down (+ = toward facing). torso/head measured from up.
+const P = {
+  STAND:   { tor: 0.03, hd: 0.0, th1: 0.05, sh1: 0.0, th2: -0.05, sh2: -0.03, ua1: 0.12, fa1: 0.22, ua2: -0.1, fa2: 0.02 },
+  LOOKUP:  { tor: -0.08, hd: -0.45, th1: 0.32, sh1: -0.12, th2: 0.1, sh2: -0.3, ua1: 2.55, fa1: 2.95, ua2: 2.35, fa2: 2.85 },
+  KNEEL:   { tor: 0.42, hd: 0.3, th1: 1.35, sh1: 0.05, th2: 0.12, sh2: -1.5, ua1: 2.75, fa1: 3.05, ua2: 2.62, fa2: 2.98 },
+  STRAIN:  { tor: 0.22, hd: -0.3, th1: 1.05, sh1: -0.05, th2: 0.5, sh2: -0.85, ua1: 2.92, fa1: 3.12, ua2: 2.82, fa2: 3.08 },
+  LOOKHER: { tor: 0.42, hd: -0.25, th1: 1.35, sh1: 0.05, th2: 0.12, sh2: -1.5, ua1: 2.75, fa1: 3.05, ua2: 1.3, fa2: 1.45 },
+  FOURS:   { tor: 1.42, hd: 1.15, th1: 0.08, sh1: -1.52, th2: 0.02, sh2: -1.55, ua1: 0.18, fa1: 0.05, ua2: 0.1, fa2: -0.02 },
+  FLAT:    { tor: 1.5, hd: 1.3, th1: 0.3, sh1: -1.52, th2: 0.25, sh2: -1.55, ua1: 0.9, fa1: -0.2, ua2: 0.85, fa2: -0.25 },
+  KNEELUP: { tor: 0.12, hd: -0.5, th1: 0.12, sh1: -1.52, th2: 0.06, sh2: -1.55, ua1: 0.25, fa1: 0.45, ua2: 0.15, fa2: 0.3 },
+  PUSH:    { tor: 0.42, hd: 0.0, th1: 0.42, sh1: 0.05, th2: -0.5, sh2: -0.62, ua1: 1.42, fa1: 1.5, ua2: 1.5, fa2: 1.6 },
+  REACH:   { tor: 0.14, hd: 0.0, th1: 0.32, sh1: 0.08, th2: -0.28, sh2: -0.4, ua1: 1.38, fa1: 1.45, ua2: 0.1, fa2: 0.25 },
+  HREACH:  { tor: 0.05, hd: 0.0, th1: 0.12, sh1: 0.02, th2: -0.12, sh2: -0.2, ua1: 1.15, fa1: 1.3, ua2: -0.1, fa2: 0.05 },
+};
+const KEYS = Object.keys(P.STAND);
+const blend = (a, b, k) => { const o = {}; for (const n of KEYS) o[n] = lerp(a[n], b[n], k); return o; };
+function walkPose(ph, amp = 1) {
+  const s = Math.sin(ph), c = Math.cos(ph);
+  return { tor: 0.08, hd: 0, th1: 0.42 * s * amp, sh1: (0.42 * s - 0.35 * Math.max(0, -c)) * amp, th2: -0.42 * s * amp, sh2: (-0.42 * s - 0.35 * Math.max(0, c)) * amp,
+    ua1: -0.32 * s * amp, fa1: (-0.32 * s + 0.25) * amp, ua2: 0.32 * s * amp, fa2: (0.32 * s + 0.25) * amp };
+}
+function solve(F, pose, root, yaw, extra = {}) {
+  // local 2D (x forward, y up), limbs offset in z
+  const a = (ang, len) => [Math.sin(ang) * len, -Math.cos(ang) * len];
+  const hip = [0, 0], neck = [Math.sin(pose.tor) * L.torso, Math.cos(pose.tor) * L.torso];
+  const sh = [neck[0] - Math.sin(pose.tor) * 0.04, neck[1] - Math.cos(pose.tor) * 0.04];
+  const hA = pose.tor + pose.hd, headC = [neck[0] + Math.sin(hA) * (L.neck + L.head), neck[1] + Math.cos(hA) * (L.neck + L.head)];
+  const k1 = a(pose.th1, L.th), k2 = a(pose.th2, L.th);
+  const f1 = [k1[0] + a(pose.sh1, L.sh)[0], k1[1] + a(pose.sh1, L.sh)[1]], f2 = [k2[0] + a(pose.sh2, L.sh)[0], k2[1] + a(pose.sh2, L.sh)[1]];
+  const e1 = [sh[0] + a(pose.ua1, L.ua)[0], sh[1] + a(pose.ua1, L.ua)[1]], e2 = [sh[0] + a(pose.ua2, L.ua)[0], sh[1] + a(pose.ua2, L.ua)[1]];
+  const h1 = [e1[0] + a(pose.fa1, L.fa)[0], e1[1] + a(pose.fa1, L.fa)[1]], h2 = [e2[0] + a(pose.fa2, L.fa)[0], e2[1] + a(pose.fa2, L.fa)[1]];
+  let low = Math.min(f1[1], f2[1], k1[1] - 0.0, k2[1], h1[1], h2[1], neck[1], headC[1] - L.head + 0.02);
+  const lift = -low + L.rL + (extra.lift || 0);
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const W3 = (p, z) => new THREE.Vector3(root[0] + p[0] * cy + z * sy, p[1] + lift, root[2] - p[0] * sy + z * cy);
+  const zN = 0.085, zF = -0.085;
+  const J = { hip: W3(hip, 0), neck: W3(neck, 0), sh: W3(sh, 0), head: W3(headC, 0),
+    hipN: W3(hip, zN), hipF: W3(hip, zF), shN: W3(sh, zN * 1.6), shF: W3(sh, zF * 1.6),
+    k1: W3(k1, zN), f1: W3(f1, zN), k2: W3(k2, zF), f2: W3(f2, zF), e1: W3(e1, zN * 1.9), h1: W3(h1, zN * 1.9), e2: W3(e2, zF * 1.9), h2: W3(h2, zF * 1.9) };
+  const p = F.parts;
+  place(p.torso, J.hip, J.neck); place(p.neckS, J.neck, J.head);
+  p.head.position.copy(J.head); p.jT[0].position.copy(J.hip); p.jT[1].position.copy(J.neck);
+  place(p.segs.th1, J.hipN, J.k1); place(p.segs.sh1, J.k1, J.f1); place(p.segs.ua1, J.shN, J.e1); place(p.segs.fa1, J.e1, J.h1);
+  place(p.segs.th2, J.hipF, J.k2); place(p.segs.sh2, J.k2, J.f2); place(p.segs.ua2, J.shF, J.e2); place(p.segs.fa2, J.e2, J.h2);
+  [J.hipN, J.k1, J.f1, J.shN, J.e1, J.h1, J.hipN, J.hipF, J.k2, J.f2, J.shF, J.e2, J.h2, J.hipF].forEach((v, i) => p.j[i].position.copy(v));
+  if (F.pony) { // ponytail behind the head
+    const back = W3([headC[0] - Math.sin(hA) * 0.0 - Math.cos(hA) * 0.13, headC[1] + 0.05], 0), tip = W3([headC[0] - Math.cos(hA) * 0.2, headC[1] - 0.12], 0);
+    place(F.pony[0], back, tip); F.pony[1].position.copy(back);
+  }
+  return J;
+}
+const HIM = makeFig('#fff1e0', '#a9a295'), HER = makeFig('#eef2ff', '#9aa0ae');
+{ const m = HER.mNear; const s = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12), m); s.userData.r = 0.03; s.castShadow = true; HER.g.add(s);
+  const b = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 12), m); b.castShadow = true; HER.g.add(b); HER.pony = [s, b]; }
+
+// ---------------- the word ----------------
+const font = new FontLoader().parse(await (await fetch('inter-black.typeface.json')).json());
+const bronze = new THREE.MeshStandardMaterial({ color: '#b07a3e', metalness: 0.88, roughness: 0.3, envMapIntensity: 1.1 });
+const bronzeEdge = new THREE.MeshStandardMaterial({ color: '#6e4a24', metalness: 0.85, roughness: 0.45 });
+const WORD = new THREE.Group(); scene.add(WORD);
+const LET = [];
+{
+  let x = 0; const gap = 0.06, CAP = 0.727; // Inter cap height in em
+  const metas = [];
+  for (const ch of 'SORRY') {
+    const geo = new TextGeometry(ch, { font, size: 1 / CAP, depth: 0.55, curveSegments: 6, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.025, bevelSegments: 2 });
+    geo.computeBoundingBox(); const bb = geo.boundingBox;
+    geo.translate(-(bb.min.x + bb.max.x) / 2, -bb.min.y, -0.275);
+    const w = bb.max.x - bb.min.x;
+    const m = new THREE.Mesh(geo, [bronze, bronzeEdge]); m.castShadow = true; m.receiveShadow = true;
+    const holder = new THREE.Group(); holder.add(m); WORD.add(holder);
+    metas.push({ holder, w, x: x + w / 2 }); x += w + gap;
+  }
+  const total = x - gap; for (const mt of metas) { mt.x -= total / 2; mt.holder.position.x = mt.x; LET.push(mt); }
+  WORD.userData.width = total;
+}
+// dust / debris particles
+const DUSTN = 420, dustGeo = new THREE.BufferGeometry(), dustPos = new Float32Array(DUSTN * 3);
+dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+const dustTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); const gr = g.createRadialGradient(32, 32, 0, 32, 32, 32); gr.addColorStop(0, 'rgba(255,235,205,1)'); gr.addColorStop(1, 'rgba(255,235,205,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
+const dustMat = new THREE.PointsMaterial({ size: 0.05, map: dustTex, transparent: true, depthWrite: false, opacity: 0.8, color: '#ffe2bd' });
+scene.add(new THREE.Points(dustGeo, dustMat));
+const BURSTS = []; // [t, x, z, strength, spread]
+// chips: small bronze shards on impacts
+const CHIPN = 60, chips = [];
+{ const geo = new THREE.TetrahedronGeometry(0.035); for (let i = 0; i < CHIPN; i++) { const m = new THREE.Mesh(geo, bronze); m.castShadow = true; scene.add(m); chips.push(m); } }
+
+// ---------------- timeline ----------------
+const T_HIT = 0.15, T_LIFT0 = 1.25, T_LIFT1 = 1.95, T_DROP = 2.3, T_D1 = 2.8, T_D5 = 3.3, T_SLIDE0 = 4.2, T_LAND = 4.55, T_WALL1 = 5.25,
+  T_RISE = 5.45, T_PUSH = 6.0, T_BREAK = 6.5, T_FALL = 6.85, T_STOP = 7.1, T_FINAL = 7.5, T_MEET = 8.45;
+const HIMX = -0.55, HIMZ = 0.35, WALLZ = -0.75;
+// word scale (cap height in m)
+const capAt = t => {
+  if (t < T_D5 - 0.12) return 0.33;
+  if (t < T_LAND) return kf(t, [[T_D5 - 0.12, 0.33], [T_D5, 0.43], [T_D5 + 0.5, 0.45], [T_SLIDE0, 0.48]], k => k);
+  if (t < T_BREAK) return kf(t, [[T_LAND + 0.05, 0.48], [T_WALL1, 3.0], [T_BREAK, 3.1]], k => k < 1 ? 1 - Math.pow(1 - k, 2.2) : 1);
+  return kf(t, [[T_BREAK, 3.1], [T_FALL, 0.3]], k => ein(k) * 0.4 + eio(k) * 0.6);
+};
+// impulse (knees buckle past the pose, then settle)
+const imp = (t, tt, decay = 8) => { const k = t - tt; return k > 0 ? Math.exp(-k * decay) * (1 - Math.exp(-k * 50)) : 0; };
+const HITS = [[T_HIT, 1.0], [T_DROP, 0.45], [T_D5, 0.7], [T_LAND, 0.8], [T_WALL1, 1.0], [T_FALL, 0.35]];
+function shake(t) {
+  let s = 0; for (const [tt, v] of HITS) { const k = t - tt; if (k > 0 && k < 0.7) s += v * Math.exp(-k * 7) * Math.sin(k * 70 + tt * 3); }
+  return s;
+}
+function himPose(t) {
+  let p;
+  if (t < T_HIT) p = P.LOOKUP;
+  else if (t < T_LIFT0) p = blend(P.LOOKUP, P.KNEEL, eout(clamp((t - T_HIT) / 0.16)));
+  else if (t < T_LIFT1) p = blend(P.KNEEL, P.STRAIN, eio(clamp((t - T_LIFT0) / 0.55)) * (1 + 0.04 * Math.sin(t * 60)));
+  else if (t < T_DROP) p = blend(P.STRAIN, P.KNEEL, ein(clamp((t - T_LIFT1) / (T_DROP - T_LIFT1))));
+  else if (t < T_D5 - 0.05) p = blend(P.KNEEL, P.LOOKHER, ss(T_DROP + 0.15, T_DROP + 0.45, t) * (1 - ss(T_D1 + 0.25, T_D5 - 0.05, t)));
+  else if (t < T_SLIDE0) p = blend(blend(P.KNEEL, P.FOURS, eout(clamp((t - T_D5 + 0.05) / 0.18))), P.FLAT, ss(T_D5 + 0.3, T_SLIDE0, t) * 0.65);
+  else if (t < T_RISE) p = blend(blend(P.FOURS, P.FLAT, 0.65), P.KNEELUP, eio(clamp((t - T_SLIDE0 - 0.15) / 0.45)));
+  else if (t < T_PUSH) p = blend(P.KNEELUP, blend(P.STAND, walkPose((t - T_RISE) * 11, 0.7), ss(T_RISE + 0.2, T_RISE + 0.35, t)), eio(clamp((t - T_RISE) / 0.3)));
+  else if (t < T_FALL) p = blend(P.STAND, P.PUSH, eio(clamp((t - T_PUSH) / 0.25)) * (1 + 0.05 * Math.sin(t * 45) * ss(T_PUSH + 0.25, T_PUSH + 0.3, t)));
+  else { // steps through the fallen letters, reaching for her
+    const wk = ss(T_FALL, T_FALL + 0.2, t) * (1 - ss(T_MEET - 0.25, T_MEET + 0.1, t));
+    const base = blend(P.PUSH, P.REACH, eio(clamp((t - T_FALL) / 0.35)));
+    const wp = walkPose((t - T_FALL) * 8.5, 0.85); wp.ua1 = base.ua1; wp.fa1 = base.fa1; wp.tor = base.tor;
+    p = blend(base, wp, wk);
+  }
+  // buckle impulses
+  const b = imp(t, T_HIT, 7) * 0.5 + imp(t, T_DROP, 9) * 0.25 + imp(t, T_D5, 9) * 0.3;
+  if (b > 0) { p = Object.assign({}, p); p.tor += 0.35 * b; p.hd += 0.3 * b; p.th1 += 0.25 * b; }
+  return p;
+}
+function himRoot(t) {
+  if (t < T_RISE) return [[HIMX, 0, HIMZ], 0];
+  if (t < T_PUSH) { const k = eio(clamp((t - T_RISE) / (T_PUSH - T_RISE))); return [[HIMX + 0.05 * k, 0, lerp(HIMZ, WALLZ + 1.2, k)], lerp(0, Math.PI / 2, eio(clamp((t - T_RISE) / 0.35)))]; }
+  if (t < T_FALL) return [[HIMX + 0.05, 0, WALLZ + 1.2 + 0.03 * Math.sin(t * 40) * ss(6.2, 6.3, t)], Math.PI / 2];
+  const k = clamp((t - T_FALL) / (T_MEET - T_FALL)), e = k * k * (3 - 2 * k) * 0.7 + k * 0.3;
+  const x = lerp(HIMX + 0.05, 0.75, e), z = lerp(WALLZ + 1.2, -2.15, e);
+  const yaw = Math.atan2(-(-2.85 - z), 1.35 - x);
+  return [[x, 0, z], lerp(Math.PI / 2, yaw, ss(T_FALL, T_FALL + 0.3, t))];
+}
+// her: faces him, turns away 1.35-1.75, walks away, stops at T_STOP, turns back, steps in
+const HER0 = [1.15, 0, -1.25];
+function herState(t) {
+  const awayDir = [0.55, -0.83]; // walk direction (x,z)
+  const walkT = clamp(t - 1.75, 0, T_STOP - 1.75), dist = walkT * 0.34;
+  let x = HER0[0] + awayDir[0] * dist, z = HER0[2] + awayDir[1] * dist;
+  const towardHim = Math.atan2(-(HIMZ - HER0[2]), HIMX - HER0[0]), away = Math.atan2(-awayDir[1], awayDir[0]);
+  let yaw = lerp(towardHim, away, eio(clamp((t - 1.35) / 0.45)));
+  let pose = P.STAND;
+  if (t > 1.6 && t < T_STOP + 0.15) pose = blend(P.STAND, walkPose((t - 1.6) * 6.2, 0.55), ss(1.6, 1.85, t) * (1 - ss(T_STOP - 0.05, T_STOP + 0.15, t)));
+  if (t >= T_STOP) {
+    const back = Math.atan2(-(-2.15 - z), 0.75 - x);
+    // head first, then body
+    yaw = lerp(away, back, eio(clamp((t - T_STOP - 0.15) / 0.45)));
+    pose = Object.assign({}, pose); pose.hd = -0.25 * ss(T_STOP, T_STOP + 0.15, t) * (1 - ss(T_STOP + 0.2, T_STOP + 0.55, t));
+    const st = eio(clamp((t - 7.8) / 0.6)); x = lerp(x, 1.3, st * 0.7); z = lerp(z, -2.75, st * 0.7);
+    pose = blend(pose, P.HREACH, ss(7.75, 8.35, t));
+    if (t > 7.8 && t < 8.4) pose = blend(pose, walkPose((t - 7.8) * 7, 0.45), Math.sin(clamp((t - 7.8) / 0.6) * Math.PI) * 0.8);
+  }
+  return { root: [x, 0, z], yaw, pose };
+}
+// word transform: on his back -> slides off -> stands as wall -> shrinks and falls
+function wordState(t, J) {
+  const cap = capAt(t), zs = t < T_D5 - 0.12 ? 1 : t < T_LAND ? kf(t, [[T_D5 - 0.12, 1], [T_D5, 1.5], [T_SLIDE0, 1.7]], k => k) : t < T_BREAK ? 1.7 - 1.2 * ss(T_LAND, T_WALL1, t) : lerp(0.5, 1.0, ss(T_BREAK, T_FALL, t));
+  if (t < T_HIT) { // falling at him
+    const k = clamp(t / T_HIT), y = lerp(0.26, 0, ein(k) * 0.5 + k * 0.5);
+    return { pos: [HIMX + 0.12, 1.98 + y, HIMZ], rot: [0.05, 0, -0.06 + 0.05 * k], cap, zs };
+  }
+  if (t < T_SLIDE0) { // resting on his hands / back
+    const top = Math.max(J.h1.y + 0.02, J.h2.y + 0.02, J.sh.y + 0.02, J.hip.y + 0.02);
+    const bounce = -0.06 * imp(t, T_HIT, 10) - 0.04 * imp(t, T_D5, 10);
+    const handsX = (J.h1.x + J.h2.x) / 2, backX = (J.sh.x + J.hip.x) / 2, kb = clamp((J.sh.y - Math.max(J.h1.y, J.h2.y)) * 4);
+    const cx = lerp(handsX, backX, kb);
+    return { pos: [cx, top + bounce, HIMZ], rot: [0, 0, 0.03 * Math.sin(t * 2.1) * (t < T_D5 ? 1 : 0.3) - 0.05 * imp(t, T_HIT, 6)], cap, zs };
+  }
+  const startX = (J.sh.x + J.hip.x) / 2;
+  if (t < T_LAND) { // tips off backward and slams down upright behind him
+    const k = clamp((t - T_SLIDE0) / (T_LAND - T_SLIDE0)), e = ein(k);
+    return { pos: [lerp(startX, 0.35, eio(k)), lerp(0.5, 0, e) + 0.35 * Math.sin(k * Math.PI) * (1 - k), lerp(HIMZ, WALLZ, eio(k))], rot: [-0.5 * Math.sin(k * Math.PI), 0, 0], cap, zs };
+  }
+  if (t < T_BREAK) return { pos: [0.35, 0, WALLZ], rot: [0, 0, 0], cap, zs };
+  // shrinks back to five small letters and tips over flat, face up, on the floor
+  const k = clamp((t - T_BREAK - 0.12) / (T_FALL - T_BREAK - 0.12 + 0.05)), e = ein(k);
+  const bnc = t > T_FALL + 0.05 ? 0.12 * Math.exp(-(t - T_FALL - 0.05) * 9) * Math.abs(Math.sin((t - T_FALL - 0.05) * 22)) : 0;
+  return { pos: [lerp(0.35, 0.6, eio(k)), bnc, lerp(WALLZ, 0.8, eio(k))], rot: [0, -0.12 * eio(k), 0], cap, zs };
+}
+const SNAP = 1 / 30;
+let crackLevel = -1;
+function drawCracks(t) {
+  // regenerate only when the crack state changes (deterministic)
+  const lvl = (t >= T_HIT ? 1 : 0) + (t >= T_D5 ? 1 : 0) + (t >= T_LAND ? 1 : 0) + (t >= T_WALL1 ? 1 : 0);
+  if (lvl === crackLevel) return; crackLevel = lvl;
+  CG.clearRect(0, 0, 1024, 1024);
+  const web = (x, z, n, len, seed) => {
+    const [cx, cy] = toCrack(x, z);
+    for (let c = 0; c < n; c++) {
+      let a = (c / n) * Math.PI * 2 + hash(seed + c) * 0.6, px = cx, py = cy;
+      CG.beginPath(); CG.moveTo(px, py);
+      const steps = 6 + Math.floor(hash(seed + c * 3) * 6);
+      for (let i = 0; i < steps; i++) { a += (hash(seed + c * 7 + i) - 0.5) * 0.8; const l = len * (0.5 + hash(seed + i + c) * 0.8) / steps * 2; px += Math.cos(a) * l; py += Math.sin(a) * l * 0.7; CG.lineTo(px, py); }
+      CG.strokeStyle = 'rgba(10,9,12,0.9)'; CG.lineWidth = 3; CG.stroke();
+      CG.strokeStyle = 'rgba(255,205,150,0.18)'; CG.lineWidth = 1; CG.stroke();
+    }
+  };
+  if (lvl >= 1) web(HIMX, HIMZ, 9, 90, 1);
+  if (lvl >= 2) web(HIMX + 0.2, HIMZ, 12, 160, 20);
+  if (lvl >= 3) web(0.35, WALLZ + 0.25, 10, 140, 40);
+  if (lvl >= 4) { web(-0.8, WALLZ + 0.3, 12, 220, 60); web(1.4, WALLZ + 0.3, 12, 220, 80); }
+  crackTex.needsUpdate = true;
+}
+// camera keys [t, pos, target, fov]
+const CAM = [
+  [0.0, [-0.3, 1.95, 5.4], [-0.32, 1.9, 0.2], 40],
+  [1.15, [-0.28, 1.8, 5.2], [-0.3, 1.75, 0.2], 40],
+  [1.9, [0.0, 1.95, 5.9], [0.05, 1.7, -0.2], 40],
+  [2.6, [0.05, 1.8, 5.9], [0.1, 1.35, -0.5], 40],
+  [3.25, [-0.22, 1.65, 5.9], [-0.22, 1.2, 0.0], 40],
+  [4.2, [-0.22, 1.55, 5.9], [-0.22, 1.15, 0.0], 40],
+  [4.6, [-1.2, 0.95, 5.8], [0.1, 1.55, -0.6], 42],
+  [5.35, [-2.6, 0.5, 6.4], [0.3, 2.1, -0.8], 44],
+  [5.95, [2.75, 1.3, 2.5], [-0.55, 1.35, -0.35], 42],
+  [6.5, [2.5, 1.3, 2.8], [-0.5, 1.3, -0.4], 42],
+  [7.1, [0.2, 1.95, 5.8], [0.5, 1.05, -1.5], 40],
+  [9.0, [0.5, 1.7, 5.0], [0.85, 1.05, -2.3], 38],
+];
+function camAt(t) {
+  const keys = CAM.map(k => [k[0], [...k[1], ...k[2], k[3]]]);
+  const v = kf(t, keys, eio);
+  const sh = shake(t);
+  cam.position.set(v[0] + sh * 0.03, v[1] + sh * 0.045, v[2]);
+  cam.lookAt(v[3] + sh * 0.015, v[4] + sh * 0.03, v[5]);
+  cam.fov = v[6]; cam.updateProjectionMatrix();
+}
+// particles (deterministic, stateless): bursts at impacts
+const BURST = [[T_HIT, HIMX, HIMZ, 1.0, 1], [T_DROP, HIMX, HIMZ, 0.4, 2], [T_D5, HIMX + 0.2, HIMZ, 0.7, 3], [T_LAND, 0.35, WALLZ + 0.3, 1.0, 4], [T_WALL1, 0.35, WALLZ + 0.4, 1.2, 5], [T_FALL, 0.4, WALLZ + 0.1, 0.5, 6]];
+function particles(t) {
+  let n = 0;
+  // ambient motes
+  for (let i = 0; i < 120; i++) {
+    dustPos[n * 3] = -4 + hash(i) * 9 + 0.05 * t * (hash(i + 2) - 0.5); dustPos[n * 3 + 1] = 0.2 + hash(i + 1) * 3.5 + 0.04 * t; dustPos[n * 3 + 2] = -4 + hash(i + 5) * 6.5; n++;
+  }
+  for (const [tt, bx, bz, s, seed] of BURST) {
+    const k = t - tt;
+    for (let i = 0; i < 50; i++) {
+      if (k < 0 || k > 1.6) { dustPos[n * 3 + 1] = -5; n++; continue; }
+      const a = hash(seed * 100 + i) * Math.PI * 2, sp = (0.6 + 1.6 * hash(seed * 50 + i)) * s, up = (0.3 + 1.2 * hash(seed * 70 + i)) * s;
+      const d = sp * (1 - Math.exp(-k * 3)) / 3 * 3;
+      dustPos[n * 3] = bx + Math.cos(a) * d * (bx === 0.35 ? 1.6 : 1); dustPos[n * 3 + 1] = Math.max(0.02, 0.05 + up * k - 0.9 * k * k); dustPos[n * 3 + 2] = bz + Math.sin(a) * d * 0.5; n++;
+    }
+  }
+  for (; n < DUSTN; n++) dustPos[n * 3 + 1] = -5;
+  dustGeo.attributes.position.needsUpdate = true;
+  // chips: from the first impact and the wall slam
+  chips.forEach((m, i) => {
+    const [tt, bx, bz] = i < 30 ? [T_HIT, HIMX, HIMZ] : [T_WALL1, 0.35, WALLZ + 0.3], k = t - tt;
+    if (k < 0 || k > 2) { m.visible = false; return; } m.visible = true;
+    const a = hash(i * 9.1) * Math.PI * 2, sp = 0.8 + 1.6 * hash(i * 3.3), vy = 1.2 + 2.2 * hash(i * 5.7);
+    const tl = Math.min(k, vy / 9.8 * 2 * 0.95);
+    m.position.set(bx + Math.cos(a) * sp * tl, Math.max(0.03, 0.15 + vy * tl - 4.9 * tl * tl), bz + Math.sin(a) * sp * tl * 0.5);
+    m.rotation.set(k * 9 * hash(i), k * 7, 0);
+  });
+}
+
+// ---------------- 2D text layer ----------------
+const FONT = '"Inter Display", "Inter", sans-serif';
+const BRONZE_TOP = '#ffd79a', BRONZE_BOT = '#c98b3e';
+function textLine(str, y, size, alpha, opt = {}) {
+  if (alpha <= 0.001) return;
+  X.save(); X.globalAlpha = alpha; X.textAlign = 'center'; X.textBaseline = 'alphabetic';
+  X.font = `${opt.weight || 900} ${size}px ${FONT}`;
+  let w = X.measureText(str).width, s = Math.min(1, 860 / w); // keep >= 100 px from the sides
+  const sc = (opt.scale || 1) * s;
+  X.translate(540, y); X.scale(sc, sc);
+  X.shadowColor = 'rgba(10,8,6,0.75)'; X.shadowBlur = 26; X.shadowOffsetY = 4;
+  if (opt.white) X.fillStyle = '#f6efe4';
+  else { const gr = X.createLinearGradient(0, -size * 0.8, 0, 0); gr.addColorStop(0, BRONZE_TOP); gr.addColorStop(1, BRONZE_BOT); X.fillStyle = gr; }
+  X.fillText(str, 0, 0); X.shadowBlur = 0; X.shadowOffsetY = 0;
+  X.restore();
+}
+const pop = (t, t0, d = 0.14) => { const k = clamp((t - t0) / d); return k <= 0 ? 0 : 1 + 0.12 * Math.sin(k * Math.PI) * (1 - k); };
+function drawText(t) {
+  // hook lines (big, swap at 1.2 s)
+  const outA = 1 - ss(T_D1 - 0.1, T_D1 + 0.05, t);
+  if (t < 1.18) { const sc = 1 - 0.05 * imp(t, T_HIT, 8); textLine('THE LONGER', 400, 124, 1, { scale: sc, white: true }); textLine('YOU WAIT…', 528, 124, 1, { scale: sc }); }
+  else { textLine('THE HEAVIER', 400, 124, outA, { scale: pop(t, 1.18), white: true }); textLine('IT GETS.', 528, 124, outA, { scale: pop(t, 1.26) }); }
+  // day stamps (not held)
+  const stamp = (str, t0, t1) => { if (t < t0 || t > t1) return; const a = clamp((t - t0) / 0.05) * (1 - clamp((t - t1 + 0.12) / 0.12));
+    X.save(); X.globalAlpha = a; X.font = `800 64px ${FONT}`; X.textAlign = 'center'; X.fillStyle = '#f2c98c'; X.shadowColor = 'rgba(0,0,0,0.6)'; X.shadowBlur = 18;
+    const s = pop(t, t0, 0.12); X.translate(540, 470); X.scale(s, s); X.letterSpacing = '10px'; X.fillText(str, 0, 0); X.restore(); };
+  stamp('DAY 1', T_D1, T_D5 - 0.02); stamp('DAY 5', T_D5, T_LAND - 0.02); stamp('DAY 30', T_LAND, T_RISE);
+  // payoff
+  const a2 = clamp((t - T_RISE) / 0.12) * (1 - ss(T_FINAL - 0.12, T_FINAL, t));
+  if (a2 > 0) { textLine('BUT IT’S STILL', 410, 84, a2, { scale: pop(t, T_RISE) , white: true }); textLine('JUST FIVE LETTERS.', 510, 92, a2 * clamp((t - T_RISE - 0.18) / 0.08), { scale: pop(t, T_RISE + 0.18) }); }
+  const a3 = clamp((t - T_FINAL) / 0.3);
+  if (a3 > 0) { textLine('SAY IT BEFORE', 420, 92, a3, { white: true }); textLine('SILENCE DOES.', 525, 100, clamp((t - T_FINAL - 0.25) / 0.3)); }
+}
+
+// ---------------- compose ----------------
+const composer = new EffectComposer(R);
+composer.setPixelRatio(1); composer.setSize(W, H);
+composer.addPass(new RenderPass(scene, cam));
+const bloom = new UnrealBloomPass(new THREE.Vector2(W / 2, H / 2), 0.38, 0.35, 0.95); composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+window.renderFrame = (t) => {
+  t = Math.min(t, DUR - 1e-4);
+  const hp = himPose(t), [hr, hy] = himRoot(t);
+  const J = solve(HIM, hp, hr, hy);
+  const hs = herState(t); const JH = solve(HER, hs.pose, hs.root, hs.yaw);
+  // word
+  const ws = wordState(t, J);
+  WORD.position.set(...ws.pos); WORD.rotation.set(...ws.rot); WORD.scale.set(ws.cap, ws.cap, ws.cap * ws.zs);
+  LET.forEach((m, i) => { // per-letter life: jolt on hits, tremble under the push, settle crooked on the floor
+    let rz = 0.04 * imp(t, T_HIT, 6) * (hash(i) - 0.5) * 4, ry = 0, x = m.x;
+    if (t > T_PUSH + 0.25 && t < T_BREAK) rz = 0.012 * Math.sin(t * 55 + i);
+    if (t > T_BREAK) { const k = ss(T_FALL - 0.1, T_FALL + 0.25, t); ry = (hash(i + 4) - 0.5) * 0.5 * k; rz = (hash(i + 7) - 0.5) * 0.3 * k; x = m.x + (hash(i + 3) - 0.5) * 0.2 * k; }
+    m.holder.position.set(x, 0, 0); m.holder.rotation.set(0, ry, rz);
+  });
+
+  // light leaking from her side through the wall cracks, then flooding when it falls
+  behind.intensity = 4 + 30 * ss(T_PUSH + 0.15, T_BREAK, t) * (1 - 0.6 * ss(T_BREAK, T_FALL + 0.3, t));
+  warmPool.position.set(J.hip.x, 2.6, J.hip.z + 1.3);
+  // hands glow at the near-meeting
+  const hm = ss(T_MEET - 0.4, T_MEET + 0.15, t); handGlow.intensity = 4 * hm; handGlow.position.copy(J.h1).lerp(JH.h1, 0.5);
+  HIM.mNear.emissiveIntensity = 0.55 + 0.3 * hm; HER.mNear.emissiveIntensity = 0.55 + 0.3 * hm;
+  drawCracks(t); particles(t); camAt(t);
+  composer.render();
+  X.clearRect(0, 0, W, H); X.drawImage(glc, 0, 0);
+  // soft warm flare between their hands
+  if (hm > 0) { const v = J.h1.clone().lerp(JH.h1, 0.5).project(cam); const px = (v.x + 1) / 2 * W, py = (1 - v.y) / 2 * H;
+    X.save(); X.globalCompositeOperation = 'lighter'; const gr = X.createRadialGradient(px, py, 0, px, py, 220); gr.addColorStop(0, `rgba(255,220,170,${0.2 * hm})`); gr.addColorStop(1, 'rgba(255,220,170,0)'); X.fillStyle = gr; X.fillRect(px - 240, py - 240, 480, 480); X.restore(); }
+  // impact flash
+  const fl = Math.max(imp(t, T_HIT, 14), 0.6 * imp(t, T_WALL1, 12));
+  if (fl > 0.01) { X.save(); X.globalCompositeOperation = 'lighter'; X.fillStyle = `rgba(255,214,160,${0.16 * fl})`; X.fillRect(0, 0, W, H); X.restore(); }
+  drawText(t);
+};
+window.DUR = DUR;
+window.events = [
+  { t: 0.0, s: 'whoosh', g: 0.55 }, { t: T_HIT, s: 'slam', g: 1.0 }, { t: T_HIT, s: 'sub', g: 1.0 }, { t: T_HIT, s: 'metal', g: 0.7 }, { t: T_HIT + 0.02, s: 'crack', g: 0.6 },
+  { t: T_LIFT0 - 0.05, s: 'rise', g: 0.4, rate: 0.7 }, { t: T_LIFT0 + 0.1, s: 'creak', g: 0.6, rate: 0.8 }, { t: T_DROP, s: 'thud', g: 0.75 }, { t: T_DROP, s: 'sub', g: 0.45, rate: 1.1 },
+  { t: T_D1, s: 'creak', g: 0.35 }, { t: T_D5, s: 'thud', g: 0.9 }, { t: T_D5, s: 'sub', g: 0.65 }, { t: T_D5 + 0.15, s: 'creak', g: 0.55, rate: 0.85 },
+  { t: T_D5 + 0.55, s: 'creak', g: 0.6, rate: 0.7 }, { t: T_SLIDE0 - 0.3, s: 'creak', g: 0.6, rate: 0.6 }, { t: T_SLIDE0, s: 'whoosh', g: 0.5, rate: 0.7 }, { t: T_LAND, s: 'slam', g: 0.85, rate: 0.85 }, { t: T_LAND, s: 'sub', g: 0.8 },
+  { t: T_LAND + 0.1, s: 'creak', g: 0.75, rate: 0.6 }, { t: T_LAND + 0.08, s: 'rumble', g: 0.9, dur: T_WALL1 - T_LAND }, { t: T_WALL1, s: 'slam', g: 1.0, rate: 0.75 }, { t: T_WALL1, s: 'sub', g: 1.0, rate: 0.85 }, { t: T_WALL1, s: 'metal', g: 0.5, rate: 0.7 },
+  { t: T_PUSH + 0.1, s: 'step', g: 0.4 }, { t: T_PUSH + 0.2, s: 'creak', g: 0.6, rate: 0.75 }, { t: T_PUSH + 0.3, s: 'crack', g: 0.55 }, { t: T_BREAK, s: 'crack', g: 0.75, rate: 0.9 },
+  { t: T_BREAK + 0.05, s: 'release', g: 0.45 }, { t: T_FALL, s: 'brick1', g: 0.45 }, { t: T_FALL + 0.07, s: 'brick2', g: 0.4 }, { t: T_FALL + 0.15, s: 'brick1', g: 0.3, rate: 1.15 }, { t: T_FALL + 0.24, s: 'brick2', g: 0.25, rate: 1.2 }, { t: T_FALL + 0.33, s: 'brick1', g: 0.2, rate: 1.3 },
+  { t: T_FINAL + 0.05, s: 'piano', g: 0.6 },
+];
+window.T = { T_HIT, T_LIFT0, T_DROP, T_D1, T_D5, T_LAND, T_WALL1, T_RISE, T_PUSH, T_BREAK, T_FALL, T_STOP, T_FINAL, T_MEET };
+await document.fonts.load(`900 92px ${FONT}`); await document.fonts.load(`800 64px ${FONT}`);
+window.renderFrame(0);
+window.ready = true;
+</script></body></html>
