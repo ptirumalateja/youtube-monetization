@@ -11,21 +11,23 @@
 ## Title (YouTube Shorts)
 Karma Always Comes Back. Everything You Do Matters #shorts
 
-Alternates to test: "He Forgot It Was a Circle #shorts", "Push One Domino and Watch #shorts"
+Alternates to test: "He Forgot It Was a Circle #shorts", "Watch Where This Domino Ends Up #shorts"
 
 ## Caption
-He pushed one domino and forgot about it. 🁢
-It went all the way around.
+He pushed one domino and forgot about it.
+The world didn't. 🔁
 
-Everything you do comes back around. The good and the bad.
+Every word, every favour, every shortcut you take travels further than you think, and it always finds its way home.
 
-What are you sending out today? 👇
+Make sure what comes back is something you'd want. 💯
+
+Watch till the end 👀 and tell me: what are you sending out today? 👇
 
 ## Hashtags
 #karma #awareness #success #mindset #love #whatgoesaroundcomesaround #lifelessons #dominoeffect #slowlight
 
 ## Pinned comment
-Every push you give the world is still travelling. Make sure it's one you'd be happy to get back.
+The push takes one second. The way back takes the long way round. 🁢 What's one good thing you'll put into the circle today?
 
 ## YouTube tags
-karma, what goes around comes around, domino effect, dominoes, everything comes back, life lessons, mindset, self improvement, motivation, stickman animation, motivational shorts, slow light, shorts
+karma, karma always comes back, everything you do matters, what goes around comes around, domino effect, dominoes, life lessons, awareness, mindset, success, motivation, self improvement, slow light, shorts
