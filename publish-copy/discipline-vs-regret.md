@@ -1,4 +1,4 @@
-# Pain of Discipline vs Pain of Regret (v3) — publish copy (IG / FB / YouTube)
+# Pain of Discipline vs Pain of Regret (v4) — publish copy (IG / FB / YouTube)
 
 **YT Shorts title:** Choose Your Hard: Discipline or Regret
 
