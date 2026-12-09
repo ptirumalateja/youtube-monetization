@@ -1,0 +1,234 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#222}canvas{display:block}</style></head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// "Don't wait too long" (Slow Light, 9 s). One continuous shot from behind a park bench at sunset.
+// Two people sit at opposite ends. He reaches toward her and pulls back; she gets up and walks away down the path
+// toward the sun; day turns to night, the street lamps come on, he stays; finally he stands, but she is far away.
+// renderFrame(t) draws into #c. window.events = SFX cues for sound.py.
+'use strict';
+const W = 1080, H = 1920, DUR = 9.0;
+const cv = document.getElementById('c'), X = cv.getContext('2d');
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+const lerp = (a, b, k) => a + (b - a) * k;
+const ss = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+const eio = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const hash = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const mixC = (a, b, k) => a.map((v, i) => Math.round(lerp(v, b[i], k)));
+const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const rgb = c => `rgb(${c[0]},${c[1]},${c[2]})`, rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+const kf = (t, keys) => { if (t <= keys[0][0]) return keys[0][1]; for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) { const [t0, v0] = keys[i - 1], [t1, v1] = keys[i]; return lerp(v0, v1, eio((t - t0) / (t1 - t0))); } return keys[keys.length - 1][1]; };
+
+// ---- world -> screen (camera behind the bench, 1.53 m up, looking at the horizon) ----
+const VPX = 540, HZ = 1010, G0 = 1580, K = 410, Z0 = 3;
+const sAt = z => 1 / (1 + z / Z0);
+const P = (xw, z, h = 0) => { const s = sAt(z); return [VPX + xw * K * s, HZ + (G0 - HZ) * s - h * K * s, s]; };
+
+// ---- time ----
+const T_SHE_UP = 2.0, T_WALK = 2.4, T_LAMPS = [4.15, 4.45, 4.75, 5.05, 5.35], T_HE_UP = 7.0;
+const night = t => ss(1.8, 5.6, t);
+function herZ(t) { // metres walked away from the bench (time-lapse 4-7 s)
+  if (t < T_WALK) return 0;
+  if (t < 4.0) return (t - T_WALK) * 1.25;
+  if (t < 7.0) return 2.0 + 26 * eio((t - 4.0) / 3.0);
+  return 28 + (t - 7) * 1.1;
+}
+
+// ---- palette ----
+const DAY = { top: hex('#58597a'), mid: hex('#c98a6e'), hor: hex('#f6c48c'), gnd: hex('#3d322e'), path: hex('#7a5e4c') };
+const NGT = { top: hex('#28325a'), mid: hex('#2d3960'), hor: hex('#3d4a76'), gnd: hex('#262c42'), path: hex('#343c58') };
+const FIG = hex('#f1e8da'), FIG_FAR = hex('#c9c0b2'), WOOD = hex('#2b211d');
+
+function sky(t) {
+  const n = night(t);
+  const top = mixC(DAY.top, NGT.top, n), mid = mixC(DAY.mid, NGT.mid, n), hor = mixC(DAY.hor, NGT.hor, n);
+  const g = X.createLinearGradient(0, 0, 0, HZ); g.addColorStop(0, rgb(top)); g.addColorStop(0.62, rgb(mid)); g.addColorStop(1, rgb(hor));
+  X.fillStyle = g; X.fillRect(0, 0, W, HZ + 2);
+  // stars + moon
+  if (n > 0.2) {
+    for (let i = 0; i < 90; i++) { const a = clamp((n - 0.2 - hash(i + 40) * 0.5) * 3) * (0.55 + 0.45 * Math.sin(t * 3 + i * 1.7));
+      X.fillStyle = `rgba(255,245,225,${0.75 * a})`; X.beginPath(); X.arc(hash(i) * W, hash(i + 9) * (HZ - 120), 0.8 + 1.6 * hash(i + 3), 0, 7); X.fill(); }
+    const ma = clamp((n - 0.45) * 2.5), mx = 205, my = lerp(820, 690, ss(3.5, 9, t));
+    let gm = X.createRadialGradient(mx, my, 0, mx, my, 230); gm.addColorStop(0, `rgba(220,228,255,${0.35 * ma})`); gm.addColorStop(1, 'rgba(220,228,255,0)');
+    X.fillStyle = gm; X.fillRect(0, 0, W, HZ);
+    X.fillStyle = `rgba(250,246,236,${ma})`; X.beginPath(); X.arc(mx, my, 34, 0, 7); X.fill();
+    X.fillStyle = rgba(mixC(DAY.top, NGT.top, n), ma * 0.9); X.beginPath(); X.arc(mx + 13, my - 8, 30, 0, 7); X.fill(); // crescent
+  }
+  // the sun, setting straight down the path
+  const sy = lerp(HZ - 55, HZ + 90, ss(0, 4.4, t)), sa = 1 - ss(3.6, 4.6, t);
+  if (sa > 0) {
+    let gs = X.createRadialGradient(VPX, sy, 0, VPX, sy, 620); gs.addColorStop(0, `rgba(255,214,150,${0.55 * sa})`); gs.addColorStop(0.35, `rgba(255,170,110,${0.18 * sa})`); gs.addColorStop(1, 'rgba(255,170,110,0)');
+    X.fillStyle = gs; X.fillRect(0, 0, W, HZ);
+    X.save(); X.beginPath(); X.rect(0, 0, W, HZ); X.clip(); X.fillStyle = `rgba(255,236,196,${sa})`; X.beginPath(); X.arc(VPX, sy, 62, 0, 7); X.fill(); X.restore();
+  }
+}
+const LAMPS = [[1.5, 3.4], [-1.5, 6.5], [1.5, 11], [-1.5, 18], [1.5, 29]];
+function ground(t) {
+  const n = night(t);
+  let g = X.createLinearGradient(0, HZ, 0, H); g.addColorStop(0, rgb(mixC(mixC(DAY.gnd, DAY.hor, 0.35), NGT.gnd, n))); g.addColorStop(0.3, rgb(mixC(DAY.gnd, NGT.gnd, n))); g.addColorStop(1, rgb(mixC(mixC(DAY.gnd, [70, 58, 52], 0.5), mixC(NGT.gnd, [48, 54, 78], 0.5), n)));
+  X.fillStyle = g; X.fillRect(0, HZ, W, H - HZ);
+  // the path to the horizon
+  const a = P(-0.95, -2.5), b = P(0.95, -2.5);
+  const pg = X.createLinearGradient(0, HZ, 0, H); const pc = mixC(DAY.path, NGT.path, n);
+  pg.addColorStop(0, rgba(mixC(pc, DAY.hor, 0.5 * (1 - n)), 1)); pg.addColorStop(1, rgb(pc));
+  X.fillStyle = pg; X.beginPath(); X.moveTo(VPX - 1, HZ); X.lineTo(VPX + 1, HZ); X.lineTo(b[0], b[1]); X.lineTo(a[0], a[1]); X.closePath(); X.fill();
+  { const fg = X.createLinearGradient(0, G0 - 60, 0, H); const gc = mixC(mixC(DAY.gnd, [70, 58, 52], 0.5), mixC(NGT.gnd, [48, 54, 78], 0.5), n); fg.addColorStop(0, rgba(gc, 0)); fg.addColorStop(0.45, rgba(gc, 0.85)); fg.addColorStop(1, rgba(gc, 1)); X.fillStyle = fg; X.fillRect(0, G0 - 60, W, H - G0 + 60); }
+  // sun glare along the path
+  const sa = 1 - ss(3.4, 4.6, t);
+  if (sa > 0) { const gg = X.createLinearGradient(0, HZ, 0, 1500); gg.addColorStop(0, `rgba(255,220,160,${0.45 * sa})`); gg.addColorStop(1, 'rgba(255,220,160,0)'); X.fillStyle = gg; X.beginPath(); X.moveTo(VPX - 2, HZ); X.lineTo(VPX + 2, HZ); X.lineTo(VPX + 120, 1500); X.lineTo(VPX - 120, 1500); X.fill(); }
+  // grass tufts for depth
+  X.fillStyle = rgba(mixC([30, 24, 22], [18, 22, 34], n), 0.6);
+  for (let i = 0; i < 70; i++) { const z = Math.pow(hash(i + 5), 2) * 30, xw = (hash(i) < 0.5 ? -1 : 1) * (1.3 + hash(i + 2) * 5); const [x, y, s] = P(xw, z); X.fillRect(x, y - 10 * s, 26 * s, 10 * s); }
+}
+function lampOn(i, t) { return ss(T_LAMPS[i], T_LAMPS[i] + 0.12, t) * (t < T_LAMPS[i] + 0.25 ? 0.75 + 0.25 * Math.sin((t - T_LAMPS[i]) * 90) : 1); }
+function lamps(t, pass) {
+  for (let i = LAMPS.length - 1; i >= 0; i--) {
+    const [xw, z] = LAMPS[i], [x, y, s] = P(xw, z), top = y - 3.0 * K * s, on = lampOn(i, t);
+    if (pass === 'pool' && on > 0) { // light on the ground
+      X.save(); X.translate(x - xw * 0.3 * K * s, y); X.scale(1, 0.32); const r = 1.7 * K * s;
+      const g = X.createRadialGradient(0, 0, 0, 0, 0, r); g.addColorStop(0, `rgba(255,200,130,${0.42 * on})`); g.addColorStop(1, 'rgba(255,200,130,0)'); X.fillStyle = g; X.fillRect(-r, -r, 2 * r, 2 * r); X.restore();
+      continue;
+    }
+    if (pass !== 'pole') continue;
+    X.strokeStyle = rgb(mixC([34, 28, 26], [22, 26, 38], night(t))); X.lineWidth = Math.max(1.5, 0.08 * K * s); X.lineCap = 'round';
+    X.beginPath(); X.moveTo(x, y); X.lineTo(x, top); X.lineTo(x - Math.sign(xw) * 0.35 * K * s, top); X.stroke();
+    const hx = x - Math.sign(xw) * 0.35 * K * s, hy = top + 0.08 * K * s;
+    X.fillStyle = on > 0 ? `rgba(255,226,170,${0.35 + 0.65 * on})` : 'rgba(60,52,46,1)'; X.beginPath(); X.arc(hx, hy, Math.max(2, 0.1 * K * s), 0, 7); X.fill();
+    if (on > 0) { X.save(); X.globalCompositeOperation = 'lighter'; const r = 0.55 * K * s + 10; const g = X.createRadialGradient(hx, hy, 0, hx, hy, r); g.addColorStop(0, `rgba(255,214,150,${0.6 * on})`); g.addColorStop(1, 'rgba(255,200,130,0)'); X.fillStyle = g; X.fillRect(hx - r, hy - r, 2 * r, 2 * r); X.restore(); }
+  }
+}
+
+// ---- figures, seen from behind ----
+// o: x,z (world), mode 'sit'|'stand', up (0 sit .. 1 stand), turn (-1 left .. 1 right head), slump, reach (0..1, arm toward the other end), reachDir,
+//    raise (0..1, arm lifted forward toward the path), walk (phase), wAmt, pony
+function figure(t, o) {
+  const [bx, by, s] = P(o.xw, o.z); const k = K * s, n = night(t);
+  const seatY = by - 0.46 * k, standHip = by - 0.9 * k;
+  const hipY = lerp(seatY - 0.04 * k, standHip, o.up), hipX = bx;
+  const torso = 0.5 * (1 - 0.25 * o.slump), sway = 0.03 * Math.sin((o.walk || 0)) * (o.wAmt || 0);
+  const neck = [hipX + sway * k, hipY - torso * k];
+  const shL = [neck[0] - 0.16 * k, neck[1] + 0.04 * k + 0.03 * o.slump * k], shR = [neck[0] + 0.16 * k, neck[1] + 0.04 * k + 0.03 * o.slump * k];
+  const hd = [neck[0] + o.turn * 0.05 * k, neck[1] - (0.2 - 0.09 * o.slump) * k];
+  const lw = Math.max(2, 0.085 * k);
+  X.save(); X.lineCap = 'round'; X.lineJoin = 'round';
+  const near = rgb(FIG), far = rgb(FIG_FAR);
+  X.shadowColor = rgba(mixC([255, 200, 140], [255, 214, 170], n), 0.55); X.shadowBlur = 0.12 * k;
+  const line = (pts, col, w = lw) => { X.strokeStyle = col; X.lineWidth = w; X.beginPath(); X.moveTo(...pts[0]); for (const p of pts.slice(1)) X.lineTo(...p); X.stroke(); };
+  // legs (only visible once standing; walking lifts alternate feet up the screen = away from us)
+  if (o.up > 0.05) {
+    for (const side of [-1, 1]) {
+      const ph = (o.walk || 0) + (side < 0 ? 0 : Math.PI), lift = Math.max(0, Math.sin(ph)) * (o.wAmt || 0);
+      const hip = [hipX + side * 0.09 * k, hipY], foot = [hipX + side * 0.11 * k, lerp(seatY + 0.1 * k, by, o.up) - lift * 0.16 * k - Math.cos(ph) * 0.05 * k * (o.wAmt || 0)];
+      const knee = [lerp(hip[0], foot[0], 0.5) + side * 0.02 * k, lerp(hip[1], foot[1], 0.5) - lift * 0.05 * k];
+      line([hip, knee, foot], side < 0 ? far : near);
+    }
+  }
+  // torso
+  line([[hipX, hipY], neck], near, lw * 1.35);
+  // arms
+  const armDown = (sh, side) => { const sw = Math.sin((o.walk || 0) + (side < 0 ? Math.PI : 0)) * 0.04 * k * (o.wAmt || 0); return [sh, [sh[0] + side * 0.05 * k, sh[1] + 0.27 * k + sw], [sh[0] + side * 0.07 * k, sh[1] + 0.52 * k - 0.12 * o.slump * k]]; };
+  const rs = o.reachDir || 1, rsh = rs > 0 ? shR : shL;
+  // reaching arm: along the bench back toward the other end
+  const reach = o.reach || 0, raise = o.raise || 0;
+  const down = armDown(rsh, rs);
+  const along = [rsh, [rsh[0] + rs * 0.3 * k, rsh[1] + 0.07 * k], [rsh[0] + rs * 0.6 * k, rsh[1] + 0.1 * k]];
+  const up = [rsh, [rsh[0] + rs * 0.2 * k, rsh[1] - 0.02 * k], [rsh[0] + rs * 0.42 * k, rsh[1] - 0.08 * k]];
+  const arm = down.map((p, i) => [lerp(lerp(p[0], along[i][0], reach), up[i][0], raise), lerp(lerp(p[1], along[i][1], reach), up[i][1], raise)]);
+  const other = armDown(rs > 0 ? shL : shR, -rs);
+  line([shL, shR], near, lw * 1.1);
+  line(other, far); line(arm, near);
+  // head
+  X.fillStyle = near; X.beginPath(); X.arc(hd[0], hd[1], 0.15 * k, 0, 7); X.fill();
+  if (o.pony) { // ponytail hangs at the back of the head (we see her from behind)
+    const sw = Math.sin(t * 2.2 + (o.walk || 0)) * 0.025 * k + o.turn * -0.03 * k; X.shadowBlur = 0;
+    X.strokeStyle = near; X.lineWidth = lw * 0.8; X.beginPath(); X.moveTo(hd[0], hd[1] - 0.02 * k); X.quadraticCurveTo(hd[0] + sw, hd[1] + 0.12 * k, hd[0] + sw * 1.6, hd[1] + 0.24 * k); X.stroke();
+    X.fillStyle = rgb(mixC(FIG, [200, 170, 140], 0.25)); X.beginPath(); X.ellipse(hd[0], hd[1] - 0.01 * k, 0.05 * k, 0.035 * k, 0, 0, 7); X.fill();
+  }
+  // which way the head looks: a soft darker cheek on the far side
+  if (Math.abs(o.turn) > 0.05) { X.shadowBlur = 0; X.fillStyle = `rgba(120,96,80,${0.22 * Math.abs(o.turn)})`; X.beginPath(); X.arc(hd[0] - Math.sign(o.turn) * 0.06 * k, hd[1] + 0.01 * k, 0.11 * k, 0, 7); X.fill(); }
+  X.restore();
+}
+
+// ---- the bench (between us and them) ----
+function bench(t, emptyGlow) {
+  const n = night(t), wood = rgb(mixC(WOOD, [26, 28, 38], n)), rim = rgba(mixC([255, 196, 130], [255, 205, 150], n), 0.55);
+  const L = P(-1.02, 0), R = P(1.02, 0), k = K;
+  // legs
+  X.fillStyle = wood;
+  for (const xw of [-0.94, 0.94]) { const [x, y] = P(xw, 0); X.fillRect(x - 0.03 * k, y - 0.46 * k, 0.06 * k, 0.46 * k); }
+  // seat (thin top surface seen from above-behind)
+  X.fillStyle = wood; X.fillRect(L[0], L[1] - 0.47 * k, R[0] - L[0], 0.05 * k);
+  // back supports + backrest slats
+  for (const xw of [-0.9, 0.9]) { const [x, y] = P(xw, 0); X.fillRect(x - 0.025 * k, y - 0.86 * k, 0.05 * k, 0.4 * k); }
+  for (const hh of [0.64, 0.8]) { X.fillStyle = wood; X.fillRect(L[0], L[1] - hh * k - 0.04 * k, R[0] - L[0], 0.075 * k); X.fillStyle = rim; X.fillRect(L[0], L[1] - hh * k - 0.04 * k, R[0] - L[0], 2.5); }
+  // lamp light on the empty half of the bench at night
+  if (emptyGlow > 0) { X.save(); X.globalCompositeOperation = 'lighter'; const [x, y] = P(0.62, 0); const g = X.createRadialGradient(x, y - 0.6 * k, 0, x, y - 0.6 * k, 0.75 * k); g.addColorStop(0, `rgba(255,205,140,${0.32 * emptyGlow})`); g.addColorStop(1, 'rgba(255,205,140,0)'); X.fillStyle = g; X.fillRect(x - k, y - 1.5 * k, 2 * k, 1.6 * k); X.restore(); }
+  // shadow under the bench
+  X.save(); X.globalAlpha = 0.35; X.fillStyle = '#120e10'; X.beginPath(); X.ellipse(VPX, G0 + 6, 0.62 * (R[0] - L[0]), 16, 0, 0, 7); X.fill(); X.restore();
+}
+
+// ---- the people ----
+function himState(t) {
+  const reach = kf(t, [[0, 0.05], [0.3, 0.1], [0.85, 0.72], [1.3, 0.72], [1.75, 0.0]]) + (t > 0.9 && t < 1.35 ? 0.015 * Math.sin(t * 60) : 0);
+  const slump = kf(t, [[0, 0.35], [0.5, 0.05], [1.4, 0.1], [1.9, 0.55], [3.5, 0.45], [5.0, 0.9], [7.0, 0.95], [7.4, 0.0]]);
+  // he looks at her, then where she went, then down, then at the empty seat, then up at the path
+  const turn = kf(t, [[0, 0.55], [1.7, 0.5], [2.3, 0.35], [3.5, 0.1], [4.6, 0.0], [5.4, 0.0], [5.8, 0.6], [6.4, 0.55], [6.8, 0.05], [9, 0.1]]);
+  const up = ss(T_HE_UP, T_HE_UP + 0.55, t);
+  const raise = ss(7.6, 8.05, t) * (1 - 0.65 * ss(8.4, 8.95, t));
+  return { xw: -0.66, z: 0, up, slump, turn, reach: reach * (1 - up), reachDir: 1, raise };
+}
+function herState(t) {
+  const z = herZ(t);
+  const turn = kf(t, [[0, 0.0], [0.65, 0.0], [0.95, -0.75], [1.55, -0.75], [1.85, 0.0]]);
+  const up = ss(T_SHE_UP, T_SHE_UP + 0.4, t);
+  const xw = lerp(0.66, 0.15, ss(0, 1.8, z));
+  const wAmt = ss(T_WALK - 0.05, T_WALK + 0.2, t) * (t > 4.0 && t < 7.0 ? 0.8 : 1);
+  return { xw, z, up, slump: 0.02, turn, walk: (t - T_WALK) * (t > 4.0 && t < 7.0 ? 16 : 9), wAmt, pony: true, reach: 0, reachDir: -1 };
+}
+
+// ---- text ----
+const FONT = '"Inter Display", "Inter", sans-serif';
+function line(str, y, size, a, o = {}) {
+  if (a <= 0.001) return;
+  X.save(); X.globalAlpha = a; X.textAlign = 'center'; X.font = `${o.w || 800} ${size}px ${FONT}`;
+  const w = X.measureText(str).width, s = Math.min(1, 860 / w); X.translate(540, y); X.scale(s, s);
+  X.shadowColor = 'rgba(12,10,14,0.6)'; X.shadowBlur = 24; X.shadowOffsetY = 3;
+  if (o.gold) { const g = X.createLinearGradient(0, -size * 0.8, 0, 0); g.addColorStop(0, '#ffdba0'); g.addColorStop(1, '#d79a4c'); X.fillStyle = g; } else X.fillStyle = '#fbf4e8';
+  X.fillText(str, 0, 0); X.restore();
+}
+function text(t) {
+  const fade = (a, b) => ss(a, a + 0.25, t) * (1 - ss(b - 0.2, b, t));
+  const a1 = t < 1.95 ? 1 : 1 - ss(1.75, 1.95, t);
+  line('YOU CAN ALWAYS', 420, 104, a1); line('SAY SORRY.', 538, 104, a1, { gold: true });
+  const a2 = fade(1.95, 4.05);
+  line('BUT YOU CAN’T CONTROL', 420, 80, a2); line('WHEN THEY STOP WAITING.', 520, 80, a2, { gold: true });
+  const a3 = fade(4.15, 7.0);
+  line('Sometimes, silence', 430, 78, a3, { w: 600 }); line('becomes the answer.', 525, 78, a3, { w: 600, gold: true });
+  const a4 = ss(7.05, 7.35, t);
+  line('DON’T WAIT', 420, 118, a4); line('TOO LONG.', 548, 118, a4, { gold: true });
+}
+
+window.renderFrame = t => {
+  t = Math.min(t, DUR - 1e-4);
+  X.save();
+  const zm = lerp(1.0, 1.08, eio(t / DUR)); X.translate(540, 1250); X.scale(zm, zm); X.translate(-540, -1250);
+  sky(t); ground(t); lamps(t, 'pool'); lamps(t, 'pole');
+  const her = herState(t), him = himState(t);
+  figure(t, her); figure(t, him);
+  bench(t, lampOn(0, t) * (1 - 0.0));
+  X.restore();
+  // a soft vignette, lifted (never black edges)
+  const v = X.createRadialGradient(540, 1150, 500, 540, 1150, 1250); v.addColorStop(0, 'rgba(10,10,20,0)'); v.addColorStop(1, 'rgba(10,10,20,0.22)'); X.fillStyle = v; X.fillRect(0, 0, W, H);
+  text(t);
+};
+window.DUR = DUR;
+window.events = [
+  { t: 0.3, s: 'creak', g: 0.22, rate: 1.2 },
+  { t: T_SHE_UP, s: 'creak', g: 0.5 },
+  ...Array.from({ length: 5 }, (_, i) => ({ t: T_WALK + 0.1 + i * 0.35, s: 'step', g: 0.5 * Math.pow(0.72, i), rate: 1 + 0.03 * (i % 2) })),
+  ...T_LAMPS.map((tt, i) => ({ t: tt, s: 'lamp', g: 0.55 * Math.pow(0.8, i) })),
+  { t: 4.0, s: 'crickets', g: 1 },
+  { t: T_HE_UP, s: 'creak', g: 0.45, rate: 0.9 },
+];
+document.fonts.load(`800 104px ${FONT}`).then(() => document.fonts.load(`600 78px ${FONT}`)).then(() => { window.renderFrame(0); window.ready = true; });
+</script></body></html>
