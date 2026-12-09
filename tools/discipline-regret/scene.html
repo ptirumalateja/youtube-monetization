@@ -123,11 +123,11 @@ function discPose(t){
     const back=[[sp[0]-13,sp[1]+11],[sp[0]-11,sp[1]+13]];
     lh=[lerp(back[0][0],lh[0],bal),lerp(back[0][1],lh[1],bal)];rh=[lerp(back[1][0],rh[0],bal),lerp(back[1][1],rh[1],bal)];
     const bl=clamp((t-0.23)/0.4,0,1);
-    return{hip,ang,lf:footAt('L',t),rf:footAt('R',t),lh,rh,kb:1,eb:1,bloodR:bl*0.85,bloodL:clamp((t-0.7)/0.4,0,1)*0.8};
+    return{hip,ang,lf:footAt('L',t),rf:footAt('R',t),lh,rh,kb:-1,eb:1,bloodR:bl*0.85,bloodL:clamp((t-0.7)/0.4,0,1)*0.8};
   }
   if(t<jLand.t){const dt=t-J.t0,hip=[J.x0+J.vx*dt,J.y0+J.vy*dt+0.5*J.g*dt*dt];const u=clamp(dt/(jLand.t-J.t0),0,1);
     const tuck=Math.sin(Math.PI*Math.min(1,u*1.2));
-    const air={hip,ang:0.15-0.25*u,lf:[hip[0]+2+4*tuck,hip[1]+24-10*tuck],rf:[hip[0]+6+5*tuck,hip[1]+23-9*tuck],lh:[hip[0]-4+6*u,hip[1]-38+8*u],rh:[hip[0]+8,hip[1]-37+6*u],kb:1,eb:1,bloodR:0.85,bloodL:0.8};
+    const air={hip,ang:0.15-0.25*u,lf:[hip[0]+2+4*tuck,hip[1]+24-10*tuck],rf:[hip[0]+6+5*tuck,hip[1]+23-9*tuck],lh:[hip[0]-4+6*u,hip[1]-38+8*u],rh:[hip[0]+8,hip[1]-37+6*u],kb:-1,eb:1,bloodR:0.85,bloodL:0.8};
     if(u>0.7){const p=at(topSlide,jLand.s);const sp=sitPose({x:hip[0]-p.ty*0,y:hip[1]-4,tx:p.tx,ty:p.ty},0.2,{bloodR:.85,bloodL:.8});return blendPose(air,transPose(sp,hip[0]-sp.hip[0],hip[1]-sp.hip[1]),ss((u-0.7)/0.3))}
     return air}
   if(t<topEnd[0]){const r=sampleRun(topRun,t);const p=at(topSlide,r[1]);const lean=0.25+clamp(r[2]/600,0,0.35);return{...sitPose(p,lean),bloodR:.85,bloodL:.8,speed:r[2],contact:p}}
@@ -140,7 +140,7 @@ const IMPPOSE={hip:[IMP.x-2,IMP.y],ang:1.35,lf:[IMP.x-12,IMP.y+19],rf:[IMP.x-6,I
 function regPose(t){
   if(t<B0){const br=Math.sin(t*2.6)*0.4, look=ss((t-4.3)/0.5);
     const hip=[55.5+br*0.2+look*1.2,337+br*0.25];
-    return{hip,ang:0.02+look*0.12,lf:[53.5,362],rf:[57.5,362],lh:[hip[0]-3,hip[1]+3],rh:[hip[0]+4,hip[1]+3],kb:1,eb:1}}
+    return{hip,ang:0.02+look*0.12,lf:[53.5,362],rf:[57.5,362],lh:[hip[0]-3,hip[1]+3],rh:[hip[0]+4,hip[1]+3],kb:-1,eb:1}}
   if(t<botEnd[0]){const r=t<BS?[t,4*ss((t-B0)/(BS-B0)),0]:sampleRun(botRun,t);const p=at(botSlide,r[1]);const sp=sitPose(p,0.18+clamp(r[2]/500,0,0.3));
     const u=ss((t-B0)/0.35);if(u<1){return blendPose(regPose(B0-0.001),sp,u)}return{...sp,speed:r[2],contact:p}}
   if(t<TIMP){const dt=t-TL;const p0=sitPose(botExit,0.4);const c=[p0.hip[0],p0.hip[1]];
