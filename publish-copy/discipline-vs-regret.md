@@ -1,6 +1,6 @@
-# Pain of Discipline vs Pain of Regret (v1) — publish copy (IG / FB / YouTube)
+# Pain of Discipline vs Pain of Regret (v3) — publish copy (IG / FB / YouTube)
 
-**YT Shorts title:** Pain of Discipline vs Pain of Regret
+**YT Shorts title:** Choose Your Hard: Discipline or Regret
 
 **Caption (3 lines)**
 Discipline hurts early, in small doses, while you still have the energy to take it.
