@@ -1,4 +1,4 @@
-# Don't Wait Too Long (v1) — publish copy (IG / FB / YouTube)
+# Don't Wait Too Long (v2) — publish copy (IG / FB / YouTube)
 
 **YT Shorts title:** You Can Always Say Sorry. Until They Stop Waiting.
 

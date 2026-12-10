@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>@font-face{font-family:M;src:url(Montserrat.ttf);font-weight:100 900}html,body{margin:0;background:#000}canvas{display:block}</style></head><body>
+<canvas id="c" width="1080" height="1920"></canvas>
+<script>
+// Don't Wait Too Long v2: the Discipline vs Regret visual language (charcoal stage, white line drawing, two-tone figures,
+// editorial Montserrat text). One continuous side-view shot: a bench, two people sitting apart. He reaches toward her
+// and pulls back; she turns to him, waits, then gets up and walks away; the sun sets, the lamp comes on over her empty
+// seat; he finally stands and walks after her, but the camera pulls back: she is already far down the line.
+// World units = 360x640 (x3 = 1080x1920). renderFrame(t) draws into #c; window.events = SFX cues.
+const C=document.getElementById('c'),X=C.getContext('2d');
+const DUR=9.0;
+const YEL='#f4c21a', YEL2='#d79f0c', LIMB='#ecebe6', LIMBF='#b9b7b0', BLOOD='#c4121a', BLOOD2='#8a0a10';
+const HER1='#e9e4da', HER2='#c3bdb1';
+const lerp=(a,b,u)=>a+(b-a)*u, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const ss=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
+const sr=(a,b,t)=>ss((t-a)/(b-a));
+function rng(seed){let s=seed>>>0;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+// ---------- stickman ----------
+const TH=13,SH=13,UA=10,LA=10,TOR=18;
+function ik(a,b,l1,l2,bend){const dx=b[0]-a[0],dy=b[1]-a[1];let d=Math.hypot(dx,dy);const ux=dx/(d||1),uy=dy/(d||1);d=Math.min(d,l1+l2-0.01);
+  const x=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-x*x));return[a[0]+ux*x-uy*h*bend,a[1]+uy*x+ux*h*bend]}
+function limb(a,b,c,col,w){X.strokeStyle=col;X.lineWidth=w;X.lineCap='round';X.lineJoin='round';X.beginPath();X.moveTo(a[0],a[1]);X.lineTo(b[0],b[1]);X.lineTo(c[0],c[1]);X.stroke()}
+function mixc(c1,c2,u){const p=c=>[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)];const a=p(c1),b=p(c2);return'rgb('+a.map((v,i)=>Math.round(lerp(v,b[i],u))).join(',')+')'}
+// pose: {hip,ang(torso dir angle from up, +=lean right),lf,rf,lh,rh,kb(knee bend side),eb, bloodL,bloodR, dead}
+function drawMan(P){
+  const dead=P.dead||0;
+  const yel=P.c1||YEL, yel2=P.c2||YEL2;
+  const lim=dead?mixc(LIMB,'#55553f',dead):LIMB, limf=dead?mixc(LIMBF,'#45453a',dead):LIMBF;
+  const ux=Math.sin(P.ang),uy=-Math.cos(P.ang);
+  const hip=P.hip, sh=[hip[0]+ux*TOR,hip[1]+uy*TOR], hd=[hip[0]+ux*(TOR+7.2),hip[1]+uy*(TOR+7.2)];
+  const kb=P.kb||1, eb=P.eb||-1;
+  const kL=ik(hip,P.lf,TH,SH,kb), kR=ik(hip,P.rf,TH,SH,kb);
+  const sp=[hip[0]+ux*(TOR-2.5),hip[1]+uy*(TOR-2.5)];
+  const eL=ik(sp,P.lh,UA,LA,eb), eR=ik(sp,P.rh,UA,LA,eb);
+  X.save();X.globalAlpha=1-(P.fade||0);
+  // far limbs
+  limb(sp,eL,P.lh,limf,4.2); limb(hip,kL,P.lf,limf,4.6);
+  if(P.bloodL){X.globalAlpha*=P.bloodL;limb([lerp(kL[0],P.lf[0],.55),lerp(kL[1],P.lf[1],.55)],P.lf,P.lf,BLOOD2,4.7);X.globalAlpha=1-(P.fade||0)}
+  // torso
+  const g=X.createLinearGradient(hip[0]-ux*0,hip[1],sh[0],sh[1]);g.addColorStop(0,yel2);g.addColorStop(1,yel);
+  X.strokeStyle=g;X.lineWidth=6;X.lineCap='round';X.beginPath();X.moveTo(hip[0],hip[1]);X.lineTo(sh[0],sh[1]);X.stroke();
+  // white back stripe on torso (ref look)
+  X.strokeStyle=lim;X.lineWidth=2.2;X.beginPath();X.moveTo(hip[0]-uy*-2.2*0+(-uy)*-1.9,hip[1]+ux*-1.9);X.lineTo(sh[0]+uy*1.9,sh[1]-ux*1.9);X.globalAlpha*=0.0;X.stroke();X.globalAlpha=1-(P.fade||0);
+  // near limbs
+  limb(hip,kR,P.rf,lim,4.6);
+  if(P.bloodR){X.globalAlpha*=P.bloodR;limb([lerp(kR[0],P.rf[0],.55),lerp(kR[1],P.rf[1],.55)],P.rf,P.rf,BLOOD,4.7);X.globalAlpha=1-(P.fade||0)}
+  if(P.bloodT){X.globalAlpha*=P.bloodT;X.strokeStyle=BLOOD;X.lineWidth=6.2;X.beginPath();X.moveTo(hip[0],hip[1]);X.lineTo(lerp(hip[0],sh[0],.6),lerp(hip[1],sh[1],.6));X.stroke();X.globalAlpha=1-(P.fade||0)}
+  limb(sp,eR,P.rh,lim,4.2);
+  // head
+  const hg=X.createRadialGradient(hd[0]-1.6,hd[1]-1.8,0.5,hd[0],hd[1],5.6);hg.addColorStop(0,dead?yel:'#ffe372');hg.addColorStop(1,yel);
+  X.fillStyle=hg;X.beginPath();X.arc(hd[0],hd[1],5.4,0,7);X.fill();
+  if(P.pony){const f=P.face||1;X.strokeStyle=yel;X.lineWidth=2.4;X.lineCap='round';X.beginPath();X.moveTo(hd[0]-f*3.5,hd[1]-3.2);X.quadraticCurveTo(hd[0]-f*8.5,hd[1]-2.5+P.pony*0,hd[0]-f*8,hd[1]+3.5+Math.sin(P.pt||0)*0.8);X.stroke();X.fillStyle=yel2;X.beginPath();X.arc(hd[0]-f*4.2,hd[1]-3.4,1.7,0,7);X.fill()}
+  X.restore();
+  return{hip,sh,hd}
+}
+
+// ---------- set ----------
+const SUNX=178, GY=420, SY=407, BX0=106, BX1=250, LAMPX=270;
+const HIMX=128, HERX=226;
+function kf(t,K){if(t<=K[0][0])return K[0].slice(1);for(let i=1;i<K.length;i++)if(t<K[i][0]){const u=ss((t-K[i-1][0])/(K[i][0]-K[i-1][0]));return K[i-1].slice(1).map((v,j)=>lerp(v,K[i][j+1],u))}return K[K.length-1].slice(1)}
+const night=t=>sr(1.8,5.4,t);
+function mixHex(a,b,u){const p=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));const A=p(a),B=p(b);return'rgb('+A.map((v,i)=>Math.round(lerp(v,B[i],u))).join(',')+')'}
+
+// ---------- poses (side view, f = +1 facing right, -1 facing left) ----------
+function sitPose(x,f,o={}){
+  const ang=f*(0.12+0.4*(o.slump||0)+0.2*(o.reach||0));
+  const hip=[x,SY-2.5];
+  const lf=[x+f*15,GY-0.6],rf=[x+f*16.5,GY-0.6];
+  const sl=o.slump||0;
+  let lh=[x+f*(11+2*sl),SY-6+4*sl],rh=[x+f*(12.5+2*sl),SY-5+4*sl];
+  if(o.reach){const r=o.reach;rh=[lerp(rh[0],x+f*22,r),lerp(rh[1],SY-17,r)];}
+  return{hip,ang,lf,rf,lh,rh,kb:f>=0?-1:1,eb:f>=0?1:-1,face:f}}
+function standPose(x,f,o={}){
+  const hip=[x,GY-25.2];const ang=f*(0.05+0.2*(o.lean||0));
+  let lh=[x+f*2.5,GY-22],rh=[x+f*3.5,GY-21.5];
+  if(o.reach){const r=o.reach;rh=[lerp(rh[0],x+f*24,r),lerp(rh[1],GY-47,r)];}
+  return{hip,ang,lf:[x-1.5,GY-0.6],rf:[x+2,GY-0.6],lh,rh,kb:f>=0?-1:1,eb:f>=0?1:-1,face:f}}
+function walkPose(x,f,dist,o={}){
+  const ph=dist/8.5, s=Math.sin(ph), c=Math.cos(ph);
+  const hip=[x,GY-25.2+Math.abs(s)*0.0-Math.abs(c)*0.9];
+  const lf=[x+f*7*s,GY-0.6-Math.max(0,c)*3.4],rf=[x-f*7*s,GY-0.6-Math.max(0,-c)*3.4];
+  let lh=[x-f*5.5*s+f*1.5,GY-21.5],rh=[x+f*5.5*s+f*1.5,GY-21.5];
+  if(o.reach){const r=o.reach;rh=[lerp(rh[0],x+f*24,r),lerp(rh[1],GY-47,r)];}
+  return{hip,ang:f*(0.1+0.15*(o.lean||0)),lf,rf,lh,rh,kb:f>=0?-1:1,eb:f>=0?1:-1,face:f}}
+function blend(A,B,u){const l=(a,b)=>[lerp(a[0],b[0],u),lerp(a[1],b[1],u)];return{...B,hip:l(A.hip,B.hip),lf:l(A.lf,B.lf),rf:l(A.rf,B.rf),lh:l(A.lh,B.lh),rh:l(A.rh,B.rh),ang:lerp(A.ang,B.ang,u),kb:u<0.5?A.kb:B.kb}}
+
+// ---------- the two of them ----------
+const HIM_UP=7.0, HER_UP=2.0, HER_WALK=2.45;
+function herX(t){
+  if(t<HER_WALK)return HERX;
+  if(t<4.0)return HERX+38*(t-HER_WALK);
+  if(t<7.0)return HERX+38*1.55+(470-HERX-38*1.55)*ss((t-4.0)/3.0);
+  return 470+20*(t-7.0);
+}
+function herPose(t){
+  // she turns on the bench to face him (waiting), then turns back
+  const f=1-2*sr(0.72,1.0,t)*(1-sr(1.55,1.82,t));
+  const sit=sitPose(HERX,f,{slump:0});
+  if(t<HER_UP)return{...sit,pt:t*3};
+  const x=herX(t), d=Math.max(0,x-HERX);
+  const st=standPose(x,1);
+  if(t<HER_WALK)return{...blend(sit,st,ss((t-HER_UP)/0.4)),pt:t*3};
+  return{...blend(st,walkPose(x,1,d+4),sr(HER_WALK,HER_WALK+0.2,t)),pt:t*6};
+}
+function himPose(t){
+  const reach=kf(t,[[0,0.06],[0.25,0.1],[0.85,1],[1.3,0.95],[1.75,0]])[0]+(t>0.85&&t<1.3?0.04*Math.sin(t*55):0);
+  const slump=kf(t,[[0,0.05],[1.5,0.05],[2.2,0.55],[3.6,0.5],[4.8,1.0],[6.9,1.0]])[0];
+  const sit=sitPose(HIMX,1,{reach,slump});
+  if(t<HIM_UP)return sit;
+  const st=standPose(HIMX,1);
+  if(t<7.45)return blend(sit,st,ss((t-HIM_UP)/0.45));
+  const x=HIMX+30*ss((t-7.45)/0.7), d=x-HIMX;
+  const r=sr(7.85,8.3,t)*(1-0.55*sr(8.5,8.98,t));
+  const w=walkPose(x,1,d,{reach:r,lean:r});
+  return blend(w,standPose(x,1,{reach:r,lean:r}),sr(8.0,8.2,t));
+}
+
+// ---------- background ----------
+const grain=document.createElement('canvas');grain.width=1080;grain.height=1920;{const g=grain.getContext('2d'),im=g.createImageData(1080,1920),R=rng(7);for(let i=0;i<im.data.length;i+=4){const v=R()*255;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=10}g.putImageData(im,0,0)}
+function bg(t){const n=night(t);const g=X.createLinearGradient(0,0,0,1920);
+  g.addColorStop(0,mixHex('#221d1a','#13161d',n));g.addColorStop(0.55,mixHex('#2d2723','#1d212a',n));g.addColorStop(1,mixHex('#37312c','#272b35',n));X.fillStyle=g;X.fillRect(0,0,1080,1920);
+  const r=X.createRadialGradient(540,1000,80,540,1000,1100);r.addColorStop(0,`rgba(255,${Math.round(lerp(196,214,n))},${Math.round(lerp(130,170,n))},${lerp(0.09,0.04,n)})`);r.addColorStop(1,'rgba(0,0,0,0)');X.fillStyle=r;X.fillRect(0,0,1080,1920)}
+function line(pts,w){const g='#cfcfcf';X.lineJoin='round';X.lineCap='round';
+  X.strokeStyle='rgba(0,0,0,0.35)';X.lineWidth=w+1.2;X.save();X.translate(0.6,1.2);X.beginPath();X.moveTo(...pts[0]);for(const p of pts.slice(1))X.lineTo(...p);X.stroke();X.restore();
+  X.strokeStyle=g;X.lineWidth=w;X.beginPath();X.moveTo(...pts[0]);for(const p of pts.slice(1))X.lineTo(...p);X.stroke();
+  X.strokeStyle='rgba(255,255,255,0.35)';X.lineWidth=w*0.28;X.save();X.translate(-0.3,-0.6);X.beginPath();X.moveTo(...pts[0]);for(const p of pts.slice(1))X.lineTo(...p);X.stroke();X.restore()}
+function sky(t){
+  const n=night(t);
+  // sun: a thin outlined circle sinking behind the line
+  const sy=lerp(338,446,ss(t/4.4)), sa=1-sr(3.9,4.5,t);
+  if(sa>0){X.save();X.beginPath();X.rect(-500,0,2500,GY-1.5);X.clip();X.globalAlpha=sa;
+    const gl=X.createRadialGradient(SUNX,sy,2,SUNX,sy,70);gl.addColorStop(0,'rgba(255,200,120,0.22)');gl.addColorStop(1,'rgba(255,200,120,0)');X.fillStyle=gl;X.fillRect(SUNX-110,sy-80,220,160);
+    X.fillStyle='rgba(240,180,70,0.55)';X.beginPath();X.arc(SUNX,sy,7,0,7);X.fill();X.restore()}
+  // stars + crescent moon
+  if(n>0.3){const R=rng(42);for(let i=0;i<46;i++){const x=-60+R()*560,y=180+R()*200,a=clamp((n-0.3-R()*0.4)*3,0,1)*(0.6+0.4*Math.sin(t*3+i));
+      X.globalAlpha=0.7*a;X.fillStyle='#f3e8d2';X.beginPath();X.arc(x,y,0.35+R()*0.5,0,7);X.fill()}X.globalAlpha=1;
+    const ma=sr(4.6,5.4,t);if(ma>0){X.save();X.globalAlpha=ma;X.strokeStyle='#e9e2d2';X.lineWidth=1.5;const mx=72,my=lerp(318,300,sr(4.6,9,t));
+      X.beginPath();X.arc(mx,my,10,0.45*Math.PI,1.55*Math.PI,false);X.arc(mx+5,my-1,8.2,1.42*Math.PI,0.58*Math.PI,true);X.closePath();X.stroke();X.restore()}}
+}
+function lampOn(t){return sr(4.35,4.42,t)*(t<4.65?0.7+0.3*Math.sin((t-4.35)*80):1)}
+function set(t){
+  // ground line, bench, lamp
+  line([[-400,GY],[1400,GY]],2.6);
+  line([[BX0,SY],[BX1,SY]],2.6);
+  line([[BX0+8,SY],[BX0+8,GY]],2.2);line([[BX1-8,SY],[BX1-8,GY]],2.2);
+  line([[LAMPX,GY],[LAMPX,326],[LAMPX-13,326]],2.0);
+  const on=lampOn(t);
+  if(on>0){X.save();X.globalCompositeOperation='lighter';
+    const g=X.createLinearGradient(0,330,0,GY);g.addColorStop(0,`rgba(255,206,120,${0.22*on})`);g.addColorStop(1,`rgba(255,206,120,${0.05*on})`);
+    X.fillStyle=g;X.beginPath();X.moveTo(LAMPX-16,329);X.lineTo(LAMPX-10,329);X.lineTo(LAMPX+12,GY);X.lineTo(LAMPX-58,GY);X.closePath();X.fill();
+    const r=X.createRadialGradient(LAMPX-13,329,0,LAMPX-13,329,16);r.addColorStop(0,`rgba(255,214,140,${0.8*on})`);r.addColorStop(1,'rgba(255,214,140,0)');X.fillStyle=r;X.fillRect(LAMPX-30,312,34,34);
+    const p=X.createRadialGradient(222,GY,0,222,GY,44);p.addColorStop(0,`rgba(255,206,120,${0.16*on})`);p.addColorStop(1,'rgba(255,206,120,0)');X.save();X.translate(0,GY);X.scale(1,0.25);X.translate(0,-GY);X.fillStyle=p;X.fillRect(170,GY-50,110,100);X.restore();
+    X.restore()}
+  X.fillStyle=on>0?'#ffd98a':'#8d8a84';X.beginPath();X.arc(LAMPX-13,328.5,2.1,0,7);X.fill();
+}
+// ---------- text (screen space) ----------
+function ctext(str,y,size,weight,col,a,dy){if(a<=0)return;X.save();X.globalAlpha=a;X.font=weight+' '+size+'px M';X.fillStyle=col;X.textAlign='center';X.textBaseline='middle';X.shadowColor='rgba(0,0,0,0.7)';X.shadowBlur=14;X.fillText(str,540,y+(dy||0));X.restore()}
+const CREAM='#f6eedb', GOLD='#f0b437';
+function text(t){
+  const f=(a,b)=>ss((t-a)/0.25)*(1-ss((t-b+0.2)/0.2));
+  const a1=1-ss((t-1.75)/0.2);
+  ctext('YOU CAN ALWAYS',430,76,800,CREAM,a1);ctext('SAY SORRY.',520,76,800,GOLD,a1);
+  const a2=f(1.95,4.05);ctext('BUT YOU CAN’T CONTROL',430,60,800,CREAM,a2,(1-ss((t-1.95)/0.25))*8);ctext('WHEN THEY STOP WAITING.',505,60,800,GOLD,a2,(1-ss((t-1.95)/0.25))*8);
+  const a3=f(4.15,7.0);ctext('Sometimes, silence',435,62,600,CREAM,a3,(1-ss((t-4.15)/0.25))*8);ctext('becomes the answer.',510,62,600,GOLD,a3,(1-ss((t-4.15)/0.25))*8);
+  const a4=ss((t-7.1)/0.35),ln=ss((t-7.35)/0.5);
+  ctext('DON’T WAIT',425,96,800,CREAM,a4,(1-a4)*12);ctext('TOO LONG.',530,96,800,GOLD,a4,(1-a4)*12);
+  if(ln>0){X.save();X.strokeStyle='#e7a823';X.globalAlpha=0.9;X.lineWidth=3.4;X.lineCap='round';X.beginPath();X.moveTo(540-170*ln,592);X.lineTo(540+170*ln,592);X.stroke();X.restore()}
+}
+// ---------- camera ----------
+const CAM=[[0,2.55,178,370],[1.9,2.5,180,370],[3.3,2.2,200,367],[4.3,2.45,182,370],[6.95,2.7,176,373],[7.5,2.45,182,370],[9.0,0.75,342,268]];
+window.renderFrame=function(t){
+  t=Math.min(t,DUR-1e-4);
+  X.setTransform(1,0,0,1,0,0);bg(t);
+  const [z,cx,cy]=kf(t,CAM);
+  X.setTransform(3*z,0,0,3*z,540-3*z*cx,960-3*z*cy);
+  sky(t);set(t);
+  const n=night(t);
+  drawMan({...herPose(t),c1:HER1,c2:HER2,pony:1});
+  drawMan(himPose(t));
+  X.setTransform(1,0,0,1,0,0);
+  text(t);
+  X.drawImage(grain,0,0);
+};
+window.DUR=DUR;
+window.events=[
+  {t:0.28,s:'creak',g:0.25,rate:1.2},
+  {t:0.75,s:'creak',g:0.3,rate:1.35},
+  {t:HER_UP,s:'creak',g:0.5},
+  ...Array.from({length:5},(_,i)=>({t:HER_WALK+0.15+i*0.42,s:'step',g:0.5*Math.pow(0.7,i),rate:1+0.03*(i%2)})),
+  {t:4.35,s:'lamp',g:0.6},
+  {t:4.0,s:'crickets',g:1},
+  {t:HIM_UP,s:'creak',g:0.45,rate:0.9},
+  {t:7.6,s:'step',g:0.45},{t:7.95,s:'step',g:0.4,rate:1.03},
+];
+document.fonts.load('800 76px M').then(()=>document.fonts.load('600 62px M')).then(()=>{window.renderFrame(0);window.ready=true});
+</script></body></html>
